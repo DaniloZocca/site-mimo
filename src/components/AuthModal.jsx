@@ -327,7 +327,19 @@ export const AuthModal = () => {
           </div>
 
           <h3 id="auth-modal-title" className="font-fredoka font-bold text-2xl text-mimoo-dark">
-            {showProfile ? `Olá, ${user.name.split(' ')[0]}! 🐮` : 'Área do Cliente MIMOO'}
+            {showProfile ? (
+              <>
+                Olá, {user.name.split(' ')[0]}!{' '}
+                <img
+                  src="/assets/logo-mascot.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="inline-block w-7 h-7 object-contain align-middle -mt-1"
+                />
+              </>
+            ) : (
+              'Área do Cliente MIMOO'
+            )}
           </h3>
 
           <p className="text-xs text-slate-500 font-nunito">
