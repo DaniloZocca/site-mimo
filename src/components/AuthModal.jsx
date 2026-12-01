@@ -318,16 +318,39 @@ export const AuthModal = () => {
 
         {/* Mascot Avatar Header */}
         <div className="text-center space-y-2 mb-6">
-          <div className="w-16 h-16 rounded-3xl border-2 border-mimoo-dark bg-mimoo-purple-tint p-2 mx-auto shadow-chunky-sm flex items-center justify-center animate-bounce-soft">
-            <img
-              src="/assets/logo-mascot.png"
-              alt="Mascote Mimoo"
-              className="w-full h-full object-contain"
-            />
-          </div>
+          {showProfile ? (
+            /* Conta logada: a logo com o nome no lugar do mascote (a vaquinha já aparece ao lado do "Olá") */
+            <div className="w-36 h-16 rounded-3xl border-2 border-mimoo-dark bg-mimoo-purple-tint px-3 py-1 mx-auto shadow-chunky-sm flex items-center justify-center overflow-hidden animate-bounce-soft">
+              <img
+                src="/assets/logo-text.png"
+                alt="MIMOO LAB"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          ) : (
+            <div className="w-16 h-16 rounded-3xl border-2 border-mimoo-dark bg-mimoo-purple-tint p-2 mx-auto shadow-chunky-sm flex items-center justify-center animate-bounce-soft">
+              <img
+                src="/assets/logo-mascot.png"
+                alt="Mascote Mimoo"
+                className="w-full h-full object-contain"
+              />
+            </div>
+          )}
 
           <h3 id="auth-modal-title" className="font-fredoka font-bold text-2xl text-mimoo-dark">
-            {showProfile ? `Olá, ${user.name.split(' ')[0]}! 🐮` : 'Área do Cliente MIMOO'}
+            {showProfile ? (
+              <>
+                Olá, {user.name.split(' ')[0]}!{' '}
+                <img
+                  src="/assets/logo-mascot.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="inline-block w-7 h-7 object-contain align-middle -mt-1"
+                />
+              </>
+            ) : (
+              'Área do Cliente MIMOO'
+            )}
           </h3>
 
           <p className="text-xs text-slate-500 font-nunito">
