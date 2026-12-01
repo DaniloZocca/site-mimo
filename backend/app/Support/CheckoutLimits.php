@@ -15,8 +15,8 @@ final class CheckoutLimits
      */
     public const MAX_ITEM_LINES = 50;
 
-    /** Mesmo teto do formulário do cartão (`CreditCardPaymentStep.jsx`, `maxInstallments: 6`). */
-    public const MAX_INSTALLMENTS = 6;
+    /** Mesmo teto do formulário do cartão (`CreditCardPaymentStep.jsx`, `maxInstallments: 12`). M-82: 6 → 12 a pedido do Zocca (2026-12-01); o juro de 2x em diante é do cliente ("parcelado cliente" no Mercado Pago). */
+    public const MAX_INSTALLMENTS = 12;
 
     public const ITEM_LINES_MESSAGE = 'A sacola aceita até '.self::MAX_ITEM_LINES.' itens diferentes por pedido. Para uma encomenda maior, divida em mais de um pedido ou fale com a gente.';
 

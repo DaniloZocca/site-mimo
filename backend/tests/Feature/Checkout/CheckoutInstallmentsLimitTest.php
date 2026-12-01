@@ -13,15 +13,16 @@ use Tests\Feature\Characterization\Support\CharacterizationTestCase;
 use Tests\Feature\Characterization\Support\FakeMercadoPagoHttpClient;
 
 /**
- * M-06 (S11 da auditoria de 2026-11-27): o servidor aceita no máximo 6 parcelas, o mesmo teto do formulário
- * do cartão (`CreditCardPaymentStep.jsx`, `maxInstallments: 6`). Antes aceitava 12: quem chamasse a API direto
- * escolhia 12x, com os juros por conta da loja se a conta do Mercado Pago estiver configurada assim.
+ * M-06 (S11 da auditoria de 2026-11-27): o servidor aceita no máximo o mesmo teto do formulário do cartão
+ * (`CreditCardPaymentStep.jsx`, `maxInstallments`); quem chamasse a API direto não escolhe mais parcelas que a loja.
+ * M-82 (Zocca, 2026-12-01): o teto passou de 6 para 12. A conta do Mercado Pago é "parcelado cliente": o juro de
+ * 2x em diante é do cliente, não da loja.
  */
 class CheckoutInstallmentsLimitTest extends CharacterizationTestCase
 {
     use BuildsCheckoutPayload;
 
-    private const LIMIT_MESSAGE = 'O parcelamento no cartão vai até 6x.';
+    private const LIMIT_MESSAGE = 'O parcelamento no cartão vai até 12x.';
 
     protected function setUp(): void
     {
@@ -29,10 +30,10 @@ class CheckoutInstallmentsLimitTest extends CharacterizationTestCase
         Event::fake([OrderPaid::class, OrderPaidEvent::class]);
     }
 
-    public function test_cartao_com_7_parcelas_responde_422_sem_pedido_e_sem_chamar_o_mercado_pago(): void
+    public function test_cartao_com_13_parcelas_responde_422_sem_pedido_e_sem_chamar_o_mercado_pago(): void
     {
         ['payload' => $payload] = $this->simpleCheckout('credit_card');
-        $payload['payment']['installments'] = 7;
+        $payload['payment']['installments'] = 13;
 
         $this->postJson('/api/checkout', $payload)
             ->assertStatus(422)
@@ -43,10 +44,10 @@ class CheckoutInstallmentsLimitTest extends CharacterizationTestCase
         $this->assertSame([], $this->mpHttp->requests);
     }
 
-    public function test_cartao_com_12_parcelas_tambem_e_recusado(): void
+    public function test_cartao_com_18_parcelas_tambem_e_recusado(): void
     {
         ['payload' => $payload] = $this->simpleCheckout('credit_card');
-        $payload['payment']['installments'] = 12;
+        $payload['payment']['installments'] = 18;
 
         $response = $this->postJson('/api/checkout', $payload)->assertStatus(422);
 
@@ -54,15 +55,15 @@ class CheckoutInstallmentsLimitTest extends CharacterizationTestCase
         $this->assertSame([], $this->mpHttp->requests);
     }
 
-    public function test_cartao_com_6_parcelas_e_aprovado_e_o_mercado_pago_recebe_6(): void
+    public function test_cartao_com_12_parcelas_e_aprovado_e_o_mercado_pago_recebe_12(): void
     {
         ['payload' => $payload] = $this->simpleCheckout('credit_card');
-        $payload['payment']['installments'] = 6;
+        $payload['payment']['installments'] = 12;
         $this->mpHttp->pushJson(FakeMercadoPagoHttpClient::payment(7006, 'approved'));
 
         $this->postJson('/api/checkout', $payload)->assertStatus(201);
 
-        $this->assertSame(6, $this->mpHttp->lastPayload()['installments'] ?? null);
+        $this->assertSame(12, $this->mpHttp->lastPayload()['installments'] ?? null);
         $this->assertSame(1, Order::count());
     }
 
