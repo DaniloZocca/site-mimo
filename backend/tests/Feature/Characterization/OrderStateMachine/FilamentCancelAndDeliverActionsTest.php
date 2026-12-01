@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Feature\Characterization\Support\ChangesOrderRightBeforeStatusUpdate;
 use Tests\Feature\Characterization\Support\CharacterizationTestCase;
 use Tests\Feature\Characterization\Support\FakeMercadoPagoHttpClient;
 use Tests\Feature\Characterization\Support\SendsMercadoPagoWebhooks;
@@ -29,6 +30,7 @@ use Tests\Feature\Characterization\Support\SendsMercadoPagoWebhooks;
 #[Group('characterization')]
 class FilamentCancelAndDeliverActionsTest extends CharacterizationTestCase
 {
+    use ChangesOrderRightBeforeStatusUpdate;
     use SendsMercadoPagoWebhooks;
 
     protected bool $fakeQueue = false;
@@ -133,13 +135,13 @@ class FilamentCancelAndDeliverActionsTest extends CharacterizationTestCase
 
     public function test_pagamento_aprovado_antes_do_clique_nao_e_cancelado(): void
     {
-        // Modal aberto com o pedido pendente; o webhook aprova o pagamento logo depois que o Filament lê o registro.
+        // Modal aberto com o pedido pendente; o webhook aprova o pagamento entre a leitura do Filament e o UPDATE.
         $order = Order::factory()->status(OrderStatus::PENDING_PAYMENT)->create();
         $component = Livewire::test(ListOrders::class)
             ->mountTableAction('cancelOrder', $order)
             ->setTableActionData(['reason' => 'Sem pagamento']);
 
-        $this->afterNextRead($order, fn () => DB::table('orders')->where('id', $order->id)->update(['status' => OrderStatus::IN_QUEUE->value]));
+        $this->changeOrderRightBeforeStatusUpdate($order, fn () => DB::table('orders')->where('id', $order->id)->update(['status' => OrderStatus::IN_QUEUE->value]));
         $component->callMountedTableAction();
 
         $this->assertSame(OrderStatus::IN_QUEUE, $order->fresh()->status);
@@ -149,14 +151,14 @@ class FilamentCancelAndDeliverActionsTest extends CharacterizationTestCase
 
     public function test_pedido_que_entra_em_revisao_antes_do_clique_nao_e_cancelado(): void
     {
-        // O webhook registra um pagamento divergente (revisão) logo depois que o Filament lê o registro:
+        // O webhook registra um pagamento divergente (revisão) entre a leitura do Filament e o UPDATE:
         // o botão ainda estava visível, mas o UPDATE condicional recusa.
         $order = Order::factory()->status(OrderStatus::PENDING_PAYMENT)->create();
         $component = Livewire::test(ListOrders::class)
             ->mountTableAction('cancelOrder', $order)
             ->setTableActionData(['reason' => 'Sem pagamento']);
 
-        $this->afterNextRead($order, fn () => $this->addPaymentReviewLog($order));
+        $this->changeOrderRightBeforeStatusUpdate($order, fn () => $this->addPaymentReviewLog($order));
         $component->callMountedTableAction();
 
         $this->assertSame(OrderStatus::PENDING_PAYMENT, $order->fresh()->status);
@@ -246,20 +248,5 @@ class FilamentCancelAndDeliverActionsTest extends CharacterizationTestCase
             'code' => ProductionLog::CODE_PAYMENT_REVIEW,
             'reference' => '123',
         ]);
-    }
-
-    /**
-     * Simula outro processo (webhook): roda $change logo após a próxima leitura do pedido pelo Filament.
-     */
-    private function afterNextRead(Order $order, callable $change): void
-    {
-        $armed = true;
-        Order::retrieved(function (Order $retrieved) use (&$armed, $order, $change): void {
-            if (! $armed || ! $retrieved->is($order)) {
-                return;
-            }
-            $armed = false;
-            $change();
-        });
     }
 }
