@@ -4,6 +4,7 @@ import { ProductCard } from './ProductCard';
 import { CATEGORIES, PRODUCTS } from '../data/mockProducts';
 import { getCategoryMeta } from '../constants/categories';
 import { Sparkles, Clock, ArrowUpDown, RotateCcw } from 'lucide-react';
+import { MascotEmoji } from './ui/MascotEmoji';
 
 export const ProductGrid = ({ title, subtitle, showFilters = true, initialLimit = null }) => {
   const { 
@@ -284,7 +285,7 @@ export const ProductGrid = ({ title, subtitle, showFilters = true, initialLimit 
         /* Empty State */
         <div className="card-chunky p-12 text-center max-w-md mx-auto space-y-4 my-8">
           <div className="w-16 h-16 rounded-full bg-mimoo-pink-light border-2 border-mimoo-dark flex items-center justify-center mx-auto text-3xl">
-            🐮
+            <MascotEmoji className="w-10 h-10" />
           </div>
           <h3 className="font-fredoka font-bold text-xl text-mimoo-dark">
             Nenhuma criação encontrada!

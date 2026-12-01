@@ -1,6 +1,8 @@
 import React from 'react';
 import { useShop } from '../context/ShopContext';
 import { Sparkles, ArrowRight, Truck, ShieldCheck, Heart, Clock, Play } from 'lucide-react';
+import { MascotEmoji } from './ui/MascotEmoji';
+import { withMascot } from '../utils/withMascot';
 
 export const Hero = () => {
   const { setActiveTab, setSelectedCategory, products, openProductDetail } = useShop();
@@ -29,7 +31,7 @@ export const Hero = () => {
             {/* Top Pill Alert */}
             <div className="inline-flex items-center gap-2 bg-white px-3.5 py-1.5 rounded-full border-2 border-mimoo-dark shadow-chunky-sm text-xs md:text-sm font-fredoka text-mimoo-purple font-semibold animate-float">
               <span className="w-2 h-2 rounded-full bg-mimoo-pink animate-ping" />
-              <span>🐮 Feito Sob Encomenda • Sem Estoque Parado!</span>
+              <span>{withMascot('🐮 Feito Sob Encomenda • Sem Estoque Parado!')}</span>
             </div>
 
             {/* Main Headline */}
@@ -140,7 +142,7 @@ export const Hero = () => {
 
               {/* Floating Floating Mascot Sticker */}
               <div className="absolute -bottom-6 -left-6 bg-mimoo-yellow rounded-3xl border-2 border-mimoo-dark p-3 shadow-chunky hidden sm:flex items-center gap-2.5 animate-bounce-soft">
-                <span className="text-xl">🐮</span>
+                <MascotEmoji className="w-8 h-8" />
                 <div className="text-xs font-fredoka">
                   <strong className="block text-mimoo-dark">100% Personalizável</strong>
                   <span className="text-slate-700 font-medium">Você escolhe as cores!</span>

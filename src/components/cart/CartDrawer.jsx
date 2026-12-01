@@ -2,6 +2,7 @@ import React from 'react';
 import { useCart } from '../../context/CartContext';
 import { useShop } from '../../context/ShopContext';
 import { ShippingSelector } from './ShippingSelector';
+import { MascotEmoji } from '../ui/MascotEmoji';
 import { calculateCartTotals, formatMoney } from '../../utils/pricing';
 import { 
   X, 
@@ -256,7 +257,7 @@ export const CartDrawer = () => {
               /* Empty Cart State */
               <div className="text-center py-16 space-y-4 animate-in fade-in">
                 <div className="w-16 h-16 rounded-3xl bg-mimoo-purple-tint border-2 border-mimoo-dark flex items-center justify-center mx-auto text-3xl shadow-chunky-sm">
-                  🐮
+                  <MascotEmoji className="w-10 h-10" />
                 </div>
                 <div className="space-y-1">
                   <h4 className="font-fredoka font-bold text-lg text-mimoo-dark">

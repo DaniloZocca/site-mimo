@@ -4,6 +4,7 @@ import { X, User, Lock, Mail, ArrowRight, Package, RefreshCw } from 'lucide-reac
 import { accountApi } from '../utils/accountApi';
 import { formatMoney } from '../utils/pricing';
 import { LEGAL_LINKS } from '../content/legal';
+import { MascotEmoji } from './ui/MascotEmoji';
 
 /**
  * Área do Cliente (M-26): login, cadastro, "Esqueci minha senha", "Nova senha" e "Meus pedidos",
@@ -99,7 +100,7 @@ const MyOrders = () => {
   if (state.orders.length === 0) {
     return (
       <div className="text-center bg-mimoo-purple-tint p-4 rounded-2xl border-2 border-mimoo-dark/20 space-y-1">
-        <p className="text-2xl" aria-hidden="true">🐮</p>
+        <p aria-hidden="true"><MascotEmoji className="w-8 h-8" /></p>
         <p className="font-fredoka font-bold text-slate-800">Nenhum pedido por aqui ainda</p>
         <p className="text-slate-500">As encomendas feitas com este e-mail aparecem aqui.</p>
       </div>
