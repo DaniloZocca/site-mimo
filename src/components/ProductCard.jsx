@@ -13,7 +13,7 @@ export const ProductCard = ({ product }) => {
     basePriceCents: product.base_price_cents ?? (product.price * 100),
     quantity: 1,
     pixDiscountPercent: 10,
-    maxInstallments: 6, // M-90: mesmo teto do checkout (CheckoutLimits::MAX_INSTALLMENTS)
+    maxInstallments: 12, // M-82: mesmo teto do checkout (CheckoutLimits::MAX_INSTALLMENTS)
   });
 
   // Só as cores cadastradas no painel (M-74): produto sem cor não mostra amostras de exemplo.

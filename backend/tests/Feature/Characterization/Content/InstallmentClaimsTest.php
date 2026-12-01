@@ -11,7 +11,7 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 /**
- * M-90: no Mercado Pago da loja ("parcelado cliente"), de 2x em diante o juro é pago pelo cliente. A loja não pode
+ * M-82: no Mercado Pago da loja ("parcelado cliente"), de 2x em diante o juro é pago pelo cliente. A loja não pode
  * prometer parcelamento "sem juros" (art. 37 do CDC). Reprova "sem juros" em tudo o que o cliente vê na loja (src/).
  * Os arquivos podem ter acentos decompostos (NFD); o texto é comparado sem acento e em minúsculas.
  */
@@ -40,7 +40,7 @@ class InstallmentClaimsTest extends TestCase
         }
 
         $this->assertGreaterThan(30, $checked, 'O teste não achou os arquivos da loja.');
-        $this->assertSame([], $violations, 'Parcelamento "sem juros" prometido na loja (M-90): '.implode(', ', $violations));
+        $this->assertSame([], $violations, 'Parcelamento "sem juros" prometido na loja (M-82): '.implode(', ', $violations));
     }
 
     public function test_o_teste_reconhece_a_promessa_com_acento_decomposto(): void

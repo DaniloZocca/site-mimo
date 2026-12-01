@@ -18,7 +18,7 @@ const BRICK_READY_TIMEOUT_MS = 15000;
 // Constante fora do componente: o CardPayment recria o Brick (e apaga o que foi digitado) quando a referência muda.
 const BRICK_CUSTOMIZATION = {
   paymentMethods: {
-    maxInstallments: 6,
+    maxInstallments: 12, // M-82: mesmo teto do servidor (CheckoutLimits::MAX_INSTALLMENTS)
     minInstallments: 1,
   },
   visual: {
@@ -264,7 +264,7 @@ export const CreditCardPaymentStep = ({
           <span>Bandeiras: Visa, Mastercard, Elo, Hipercard, Amex</span>
         </span>
         <span className="font-semibold text-emerald-600">
-          Em até 6x (com juros)
+          Em até 12x (com juros)
         </span>
       </div>
 

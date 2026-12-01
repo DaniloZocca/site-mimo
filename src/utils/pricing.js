@@ -74,7 +74,7 @@ export const formatMoneyNumberOnly = (centsOrReais, isCents = true) => {
  * @param {number|string} [params.sizeModifierCents=0] - Adicional do tamanho/escala em centavos
  * @param {number} [params.quantity=1] - Quantidade de unidades
  * @param {number} [params.pixDiscountPercent=10] - Percentual de desconto no PIX (padrão: 10%)
- * @param {number} [params.maxInstallments=3] - Número máximo de parcelas (padrão: 3x). De 2x em diante o juro é do cliente, cobrado pelo Mercado Pago (M-90)
+ * @param {number} [params.maxInstallments=3] - Número máximo de parcelas (padrão: 3x). De 2x em diante o juro é do cliente, cobrado pelo Mercado Pago (M-82)
  * 
  * @returns {{
  *   unitTotalCents: number,

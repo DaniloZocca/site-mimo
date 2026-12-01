@@ -897,11 +897,11 @@ export const CheckoutModal = () => {
                         <span className="font-bold text-sm text-mimoo-dark">Cartão de Crédito</span>
                       </div>
                       <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold">
-                        Até 6x
+                        Até 12x
                       </span>
                     </div>
                     <p className="text-xs font-nunito text-slate-500 leading-snug">
-                      À vista ou em até 6x com juros, pelo Mercado Pago. O valor de cada parcela aparece antes de pagar.
+                      À vista ou em até 12x com juros, pelo Mercado Pago. O valor de cada parcela aparece antes de pagar.
                     </p>
                   </label>
                 </div>

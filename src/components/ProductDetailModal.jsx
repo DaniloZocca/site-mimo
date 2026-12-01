@@ -134,7 +134,7 @@ const ProductDetailContent = ({ selectedProduct }) => {
     sizeModifierCents,
     quantity,
     pixDiscountPercent: 10,
-    maxInstallments: 6, // M-90: mesmo teto do checkout (CheckoutLimits::MAX_INSTALLMENTS)
+    maxInstallments: 12, // M-82: mesmo teto do checkout (CheckoutLimits::MAX_INSTALLMENTS)
   });
 
   const finalPrintHours = selectedProduct.printTimeHours + (selectedSize?.addTime || 0);
