@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Feature\Characterization\Support\ChangesOrderRightBeforeStatusUpdate;
 use Tests\Feature\Characterization\Support\CharacterizationTestCase;
 
 /**
@@ -31,6 +32,8 @@ use Tests\Feature\Characterization\Support\CharacterizationTestCase;
 #[Group('characterization')]
 class FilamentProductionActionsGuardTest extends CharacterizationTestCase
 {
+    use ChangesOrderRightBeforeStatusUpdate;
+
     private const EVENTS = [
         OrderPrintStarted::class,
         OrderShipped::class,
@@ -208,8 +211,8 @@ class FilamentProductionActionsGuardTest extends CharacterizationTestCase
         $order = Order::factory()->status(OrderStatus::IN_QUEUE)->create();
         $component = Livewire::test(ListOrders::class)->mountTableAction('startPrinting', $order);
 
-        // O pedido é cancelado logo depois que o Filament lê o registro (ainda in_queue em memória).
-        $this->cancelRightAfterNextRead($order);
+        // O pedido é cancelado entre a leitura do Filament (ainda in_queue em memória) e o UPDATE.
+        $this->cancelRightBeforeStatusUpdate($order);
         $component->callMountedTableAction();
 
         $this->assertSame(OrderStatus::CANCELLED, $order->fresh()->status);
@@ -225,7 +228,7 @@ class FilamentProductionActionsGuardTest extends CharacterizationTestCase
             ->mountTableAction('markAsShipped', $order)
             ->setTableActionData(['carrier_tracking_code' => 'BR123456789BR']);
 
-        $this->cancelRightAfterNextRead($order);
+        $this->cancelRightBeforeStatusUpdate($order);
         $component->callMountedTableAction();
 
         $fresh = $order->fresh();
@@ -259,17 +262,13 @@ class FilamentProductionActionsGuardTest extends CharacterizationTestCase
     }
 
     /**
-     * Simula um segundo operador: cancela o pedido no banco logo após a próxima leitura dele.
+     * Simula um segundo operador: cancela o pedido no banco logo antes do UPDATE do status.
      */
-    private function cancelRightAfterNextRead(Order $order): void
+    private function cancelRightBeforeStatusUpdate(Order $order): void
     {
-        $armed = true;
-        Order::retrieved(function (Order $retrieved) use (&$armed, $order): void {
-            if (! $armed || ! $retrieved->is($order)) {
-                return;
-            }
-            $armed = false;
-            DB::table('orders')->where('id', $order->id)->update(['status' => OrderStatus::CANCELLED->value]);
-        });
+        $this->changeOrderRightBeforeStatusUpdate(
+            $order,
+            fn () => DB::table('orders')->where('id', $order->id)->update(['status' => OrderStatus::CANCELLED->value]),
+        );
     }
 }

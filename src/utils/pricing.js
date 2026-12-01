@@ -74,7 +74,7 @@ export const formatMoneyNumberOnly = (centsOrReais, isCents = true) => {
  * @param {number|string} [params.sizeModifierCents=0] - Adicional do tamanho/escala em centavos
  * @param {number} [params.quantity=1] - Quantidade de unidades
  * @param {number} [params.pixDiscountPercent=10] - Percentual de desconto no PIX (padrão: 10%)
- * @param {number} [params.maxInstallments=3] - Número máximo de parcelas sem juros (padrão: 3x)
+ * @param {number} [params.maxInstallments=3] - Número máximo de parcelas (padrão: 3x). De 2x em diante o juro é do cliente, cobrado pelo Mercado Pago (M-82)
  * 
  * @returns {{
  *   unitTotalCents: number,
@@ -119,7 +119,7 @@ export const calculateProductPricing = ({
   // 4. Economia real proporcionada pelo PIX
   const savingsCents = Math.max(0, totalCartaoCents - totalPixCents);
 
-  // 5. Valor de cada parcela sem juros
+  // 5. Valor de cada parcela sem o juro do cartão (só referência; a loja não mostra)
   const installmentValueCents = Math.round(totalCartaoCents / safeInstallments);
 
   return {
@@ -137,7 +137,7 @@ export const calculateProductPricing = ({
     totalPixFormatted: formatMoney(totalPixCents),
     installmentValueFormatted: formatMoney(installmentValueCents),
     savingsFormatted: formatMoney(savingsCents),
-    installmentsText: `ou ${safeInstallments}x de ${formatMoney(installmentValueCents)} sem juros`,
+    installmentsText: `ou ${formatMoney(totalCartaoCents)} no cartão, em até ${safeInstallments}x com juros`,
     pixPriceNumber: formatMoneyNumberOnly(totalPixCents),
     cardPriceNumber: formatMoneyNumberOnly(totalCartaoCents),
   };

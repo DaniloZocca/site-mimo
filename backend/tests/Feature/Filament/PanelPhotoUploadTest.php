@@ -139,7 +139,8 @@ class PanelPhotoUploadTest extends CharacterizationTestCase
 
         $path = TemporaryUploadedFile::extractPathFromSignedPath((string) $response->json('paths.0'));
         $this->assertIsString($path);
-        $this->assertStringEndsWith('.'.pathinfo($name, PATHINFO_EXTENSION), $path);
+        // Livewire 3.8.12: o temporário não usa mais a extensão que o navegador manda (sempre .bin).
+        $this->assertStringEndsWith('.bin', $path);
         $this->assertTrue(FileUploadConfiguration::storage()->exists(FileUploadConfiguration::path($path)));
     }
 
@@ -173,7 +174,8 @@ class PanelPhotoUploadTest extends CharacterizationTestCase
 
         $paths = $product->fresh()->images()->pluck('image_path')->all();
         $this->assertCount(1, $paths);
-        $this->assertMatchesRegularExpression('#^products/[0-9A-Z]{26}\.JPG$#', $paths[0]);
+        // Filament 3.3.59: nome aleatório de 40 caracteres e extensão pelo conteúdo do arquivo, não pelo nome.
+        $this->assertMatchesRegularExpression('#^products/[0-9A-Za-z]{40}\.jpg$#', $paths[0]);
         Storage::disk('public')->assertExists($paths[0]);
     }
 
@@ -190,7 +192,7 @@ class PanelPhotoUploadTest extends CharacterizationTestCase
 
         $paths = $product->fresh()->images()->pluck('image_path')->all();
         $this->assertCount(1, $paths);
-        $this->assertMatchesRegularExpression('#^products/[0-9A-Z]{26}\.jpg$#', $paths[0]);
+        $this->assertMatchesRegularExpression('#^products/[0-9A-Za-z]{40}\.jpg$#', $paths[0]);
         Storage::disk('public')->assertExists($paths[0]);
     }
 
