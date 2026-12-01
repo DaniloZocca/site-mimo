@@ -264,7 +264,7 @@ export const CreditCardPaymentStep = ({
           <span>Bandeiras: Visa, Mastercard, Elo, Hipercard, Amex</span>
         </span>
         <span className="font-semibold text-emerald-600">
-          Parcelamento em até 6x
+          Em até 6x (com juros)
         </span>
       </div>
 

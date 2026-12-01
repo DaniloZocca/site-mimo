@@ -134,7 +134,7 @@ const ProductDetailContent = ({ selectedProduct }) => {
     sizeModifierCents,
     quantity,
     pixDiscountPercent: 10,
-    maxInstallments: 3,
+    maxInstallments: 6, // M-90: mesmo teto do checkout (CheckoutLimits::MAX_INSTALLMENTS)
   });
 
   const finalPrintHours = selectedProduct.printTimeHours + (selectedSize?.addTime || 0);
@@ -328,7 +328,7 @@ const ProductDetailContent = ({ selectedProduct }) => {
 
                   {/* Preço Parcelado no Cartão */}
                   <span className="text-xs sm:text-sm font-semibold text-slate-600 font-nunito">
-                    ou <span className="text-slate-900 font-bold">{pricing.totalCartaoFormatted}</span> em até {pricing.maxInstallments}x de <span className="text-slate-900 font-bold">{pricing.installmentValueFormatted}</span> sem juros
+                    ou <span className="text-slate-900 font-bold">{pricing.totalCartaoFormatted}</span> no cartão, em até {pricing.maxInstallments}x com juros
                   </span>
 
                   <span className="text-xs text-emerald-600 font-bold font-fredoka flex items-center gap-1">

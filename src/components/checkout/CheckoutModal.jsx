@@ -901,7 +901,7 @@ export const CheckoutModal = () => {
                       </span>
                     </div>
                     <p className="text-xs font-nunito text-slate-500 leading-snug">
-                      Parcelamento facilitado via token seguro e blindado do Mercado Pago.
+                      À vista ou em até 6x com juros, pelo Mercado Pago. O valor de cada parcela aparece antes de pagar.
                     </p>
                   </label>
                 </div>

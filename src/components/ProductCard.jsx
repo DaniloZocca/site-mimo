@@ -13,7 +13,7 @@ export const ProductCard = ({ product }) => {
     basePriceCents: product.base_price_cents ?? (product.price * 100),
     quantity: 1,
     pixDiscountPercent: 10,
-    maxInstallments: 3,
+    maxInstallments: 6, // M-90: mesmo teto do checkout (CheckoutLimits::MAX_INSTALLMENTS)
   });
 
   // Só as cores cadastradas no painel (M-74): produto sem cor não mostra amostras de exemplo.
@@ -175,7 +175,7 @@ export const ProductCard = ({ product }) => {
 
             {/* Linha Secundária: Preço a Prazo no Cartão */}
             <div className="text-[11px] text-slate-500 font-medium mt-0.5 font-nunito truncate">
-              ou <span className="font-semibold text-slate-700">{pricing.totalCartaoFormatted}</span> em até {pricing.maxInstallments}x de {pricing.installmentValueFormatted}
+              ou <span className="font-semibold text-slate-700">{pricing.totalCartaoFormatted}</span> no cartão, em até {pricing.maxInstallments}x com juros
             </div>
           </div>
 
