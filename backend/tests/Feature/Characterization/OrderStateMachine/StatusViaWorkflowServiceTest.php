@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Feature\Characterization\Support\ChangesOrderRightBeforeStatusUpdate;
 use Tests\Feature\Characterization\Support\CharacterizationTestCase;
 use Tests\Feature\Characterization\Support\SendsMercadoPagoWebhooks;
 
@@ -31,6 +32,7 @@ use Tests\Feature\Characterization\Support\SendsMercadoPagoWebhooks;
 #[Group('characterization')]
 class StatusViaWorkflowServiceTest extends CharacterizationTestCase
 {
+    use ChangesOrderRightBeforeStatusUpdate;
     use SendsMercadoPagoWebhooks;
 
     private const STATUS_CHANGED_MESSAGE = 'O status deste pedido mudou. Atualize a página.';
@@ -137,8 +139,8 @@ class StatusViaWorkflowServiceTest extends CharacterizationTestCase
             ->mountTableAction('cancelOrder', $order)
             ->setTableActionData(['reason' => 'Cliente desistiu']);
 
-        // O webhook aprova logo depois que o Filament lê o registro (ainda pendente em memória)
-        $this->changeStatusRightAfterNextRead($order, OrderStatus::IN_QUEUE);
+        // O webhook aprova entre a leitura do Filament (ainda pendente em memória) e o UPDATE
+        $this->changeStatusRightBeforeStatusUpdate($order, OrderStatus::IN_QUEUE);
         $component->callMountedTableAction();
 
         $this->assertSame(OrderStatus::IN_QUEUE, $order->fresh()->status);
@@ -273,17 +275,13 @@ class StatusViaWorkflowServiceTest extends CharacterizationTestCase
     }
 
     /**
-     * Muda o status no banco logo depois da próxima leitura do pedido (simula outro processo).
+     * Muda o status no banco logo antes do UPDATE do status (simula outro processo).
      */
-    private function changeStatusRightAfterNextRead(Order $order, OrderStatus $status): void
+    private function changeStatusRightBeforeStatusUpdate(Order $order, OrderStatus $status): void
     {
-        $armed = true;
-        Order::retrieved(function (Order $retrieved) use (&$armed, $order, $status): void {
-            if (! $armed || ! $retrieved->is($order)) {
-                return;
-            }
-            $armed = false;
-            DB::table('orders')->where('id', $order->id)->update(['status' => $status->value]);
-        });
+        $this->changeOrderRightBeforeStatusUpdate(
+            $order,
+            fn () => DB::table('orders')->where('id', $order->id)->update(['status' => $status->value]),
+        );
     }
 }
