@@ -15,6 +15,15 @@ Schedule::call(fn () => Artisan::call('queue:prune-failed', ['--hours' => 168]))
     ->name('limpeza-failed-jobs')
     ->daily();
 
+// M-97: pedido não pago há mais de 1 dia é cancelado sozinho, depois de conferir no Mercado Pago. Só roda com
+// MIMOO_AUTO_CANCEL_ENABLED=true (desligado por padrão; ligar depois de conferir o --dry-run). Antes do worker:
+// o e-mail de cancelado sai pela fila.
+Schedule::call(fn () => Artisan::call('mimoo:cancelar-pedidos-nao-pagos'))
+    ->name('cancelar-pedidos-nao-pagos')
+    ->hourly()
+    ->withoutOverlapping(30)
+    ->when(fn (): bool => (bool) config('pedidos.auto_cancel_enabled'));
+
 // M-45: na hospedagem compartilhada (Hostinger) não há `queue:work` rodando o tempo todo. O cron chama
 // `schedule:run` a cada minuto e este worker esvazia a fila (e-mails) e sai antes do minuto seguinte.
 // `withoutOverlapping`: nunca dois workers juntos se um minuto demorar mais (trava na tabela cache_locks).

@@ -99,6 +99,7 @@ class CheckProductionConfigCommand extends Command
             ...array_filter([self::phpVersionWarning(PHP_VERSION)]),
             ...array_filter([self::publicStorageWarning(public_path('storage'), storage_path('app/public'))]),
             ...$this->servicesWarnings(),
+            ...self::autoCancelWarnings((bool) config('pedidos.auto_cancel_enabled')),
             ...$this->accountCookieWarnings(),
             ...$this->queueWarnings($connection),
             ...$this->databaseWarnings(),
@@ -174,6 +175,18 @@ class CheckProductionConfigCommand extends Command
         return trim((string) config('services.shipping.melhor_envio.token')) === ''
             ? ['MELHOR_ENVIO_TOKEN vazio: o frete usa a tabela de reserva por região, não a cotação do Melhor Envio.']
             : [];
+    }
+
+    /**
+     * M-97: o cancelamento automático nasce desligado; liga-se depois de conferir o --dry-run (roteiro, fase 4).
+     *
+     * @return list<string>
+     */
+    public static function autoCancelWarnings(bool $enabled): array
+    {
+        return $enabled
+            ? []
+            : ['MIMOO_AUTO_CANCEL_ENABLED desligado: pedido não pago não é cancelado sozinho. Confira `php artisan mimoo:cancelar-pedidos-nao-pagos --dry-run` e ligue no .env.'];
     }
 
     /**

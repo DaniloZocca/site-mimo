@@ -57,7 +57,8 @@ class QueueScheduleTest extends TestCase
     {
         $names = array_map(fn (Event $event): ?string => $event->description, app(Schedule::class)->events());
 
-        $this->assertSame(['limpeza-failed-jobs', 'fila'], $names);
+        // M-97: o cancelamento automático também vem antes do worker (o e-mail de cancelado sai pela fila)
+        $this->assertSame(['limpeza-failed-jobs', 'cancelar-pedidos-nao-pagos', 'fila'], $names);
     }
 
     private function eventNamed(string $name): Event
