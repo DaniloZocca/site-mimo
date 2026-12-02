@@ -238,6 +238,8 @@ class MercadoPagoService
                 'transaction_amount' => $payment->transaction_amount ?? null,
                 'currency_id' => $payment->currency_id ?? null,
                 'live_mode' => $payment->live_mode ?? null,
+                // M-97: vencimento (PIX); o cancelamento automático só cancela pendente depois dele
+                'date_of_expiration' => $payment->date_of_expiration ?? null,
             ];
         } catch (Exception $e) {
             Log::error("Exceção ao consultar pagamento #{$paymentId}.", [

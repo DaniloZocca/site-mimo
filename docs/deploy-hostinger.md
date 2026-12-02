@@ -301,6 +301,7 @@ MERCADOPAGO_ACCESS_TOKEN='<Access Token>'     # SEGREDO: Suas integrações → 
 MERCADOPAGO_PUBLIC_KEY=<Public Key>           # Suas integrações → a de TESTE (fase 2) / a de PRODUÇÃO (fase 3); a mesma da loja
 MERCADOPAGO_WEBHOOK_SECRET='<assinatura>'     # SEGREDO: Webhooks → assinatura secreta do modo teste (fase 2) / produção (fase 3)
 MERCADOPAGO_BASE_URL=https://api.mercadopago.com  # fixo
+MIMOO_AUTO_CANCEL_ENABLED=false               # M-97: false até você conferir o --dry-run (ver "Cancelamento automático" na fase 4); depois true
 
 # --- Melhor Envio (fase 0 item 4) ---
 MELHOR_ENVIO_URL=https://sandbox.melhorenvio.com.br  # fase 2; fase 3: https://melhorenvio.com.br
@@ -623,6 +624,23 @@ vazia e sem pagar nada de verdade.
 6. **Se algo for bloqueado no ar** (passo 2 com linha de bloqueio, ou 3 a 5 sem funcionar): reverta o PR da M-86 no
    GitHub (botão **Revert** no PR → novo PR → merge na `main` → PR `main → producao`) e deixe o Web App publicar de
    novo; a loja volta a como era. Mande na thread o que falhou (print do console).
+
+### Cancelamento automático de pedido não pago (M-97)
+
+Pedido "Aguardando pagamento" com mais de 1 dia é cancelado sozinho (de hora em hora, até 20 por vez), mas só
+depois de conferir no Mercado Pago: pagamento aprovado, PIX ainda no prazo, pagamento em andamento sem data de
+vencimento (cartão em análise) ou consulta com erro **não** são cancelados (os três últimos viram aviso no log).
+Pedido em "Pagamento em revisão" nunca é cancelado sozinho. O cliente recebe o e-mail de pedido cancelado.
+
+Nasce **desligado**. Para ligar, uma vez, depois do deploy que trouxe o M-97:
+
+1. No SSH: `cd ~/site-mimo/backend && $PHP artisan mimoo:cancelar-pedidos-nao-pagos --dry-run`.
+   Mostra cada pedido que passou de 1 dia sem pagamento e o que aconteceria com ele. Nada é cancelado.
+2. Confira a lista (no painel, pelo número do pedido). Se algum "seria cancelado" não deveria ser, **pare** e avise.
+3. No `.env` do servidor: `MIMOO_AUTO_CANCEL_ENABLED=true`; depois `$PHP artisan config:cache`.
+4. `$PHP artisan mimoo:check-production`: o aviso "MIMOO_AUTO_CANCEL_ENABLED desligado" some.
+
+Para desligar: `MIMOO_AUTO_CANCEL_ENABLED=false` e `config:cache`.
 
 ### Voltar atrás (fase 4): voltar uma versão
 
