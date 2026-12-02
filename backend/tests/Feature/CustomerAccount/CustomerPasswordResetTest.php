@@ -16,6 +16,9 @@ use Tests\Feature\Characterization\Support\CharacterizationTestCase;
  */
 class CustomerPasswordResetTest extends CharacterizationTestCase
 {
+    /** M-100: o "Esqueci minha senha" faz o trabalho num job; a fila sync o executa (o e-mail segue no Mail::fake). */
+    protected bool $fakeQueue = false;
+
     private const INVALID_LINK = 'Este link de nova senha não vale mais. Peça outro.';
 
     public function test_email_com_e_sem_conta_recebem_a_mesma_resposta_e_so_o_existente_recebe_email(): void

@@ -72,9 +72,14 @@ Route::middleware(['throttle:30,1,shipping'])->group(function (): void {
 });
 
 // =========================================================================
-// 5. Webhooks de Pagamento (Mercado Pago - HMAC Validated)
+// 5. Webhooks de Pagamento (Mercado Pago - HMAC Validated, Throttle: 120,1)
 // =========================================================================
-Route::post('/webhooks/mercadopago', MercadoPagoWebhookController::class);
+// M-100 (S10): 120 por minuto por IP. O Mercado Pago manda 2 ou 3 avisos por pagamento; acima do limite o 429
+// (com Retry-After) faz ele reenviar depois, sem perder o aviso. O limite por IP supõe a API sem CDN na frente
+// (o IP visto é o do Mercado Pago); se um dia ligar a CDN no api., revise este limite (docs/deploy-hostinger.md).
+Route::middleware(['throttle:120,1,mercadopago-webhook'])->group(function (): void {
+    Route::post('/webhooks/mercadopago', MercadoPagoWebhookController::class);
+});
 
 // =========================================================================
 // 6. Conta de cliente (M-26): sessão em cookie httpOnly + CSRF (grupo web)

@@ -64,6 +64,12 @@ class CheckProductionConfigCommand extends Command
             $problems[] = 'Fila sync: e-mails e avisos rodam dentro da requisição do cliente. Use QUEUE_CONNECTION=database com um worker rodando.';
         }
 
+        // M-100: o login sem conta confere a senha contra um hash bcrypt de mentira (DummyPasswordHash). Com outro
+        // algoritmo, essa conferência daria erro só quando a conta não existe: o 500 revelaria quem é cliente.
+        if (config('hashing.driver') !== 'bcrypt') {
+            $problems[] = 'HASH_DRIVER não é bcrypt: o login sem conta daria erro e revelaria quem é cliente (M-100). Use HASH_DRIVER=bcrypt.';
+        }
+
         // M-41: a Política de Privacidade e o rodapé dos e-mails identificam a loja (LGPD, art. 9º, II)
         $missingStoreData = array_keys(array_filter([
             'LOJA_RAZAO_SOCIAL' => (string) config('loja.razao_social') === '',
