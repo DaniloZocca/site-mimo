@@ -302,7 +302,7 @@ class OrderResource extends Resource
                     ->visible(fn (Order $record): bool => self::canMove($record, OrderStatus::SHIPPED, OrderStatus::DELIVERED))
                     ->requiresConfirmation()
                     ->modalHeading('Confirmar entrega da encomenda')
-                    ->modalDescription('Confirmar que o pacote chegou ao cliente? Essa ação não pode ser desfeita pelo painel.')
+                    ->modalDescription('Confirmar que o pacote chegou ao cliente? O cliente recebe um e-mail avisando da entrega. Essa ação não pode ser desfeita pelo painel.')
                     ->modalSubmitActionLabel('Sim, foi entregue')
                     ->action(function (Order $record): void {
                         if (! self::applyPanelTransition($record, OrderStatus::SHIPPED, OrderStatus::DELIVERED, 'Encomenda entregue ao cliente.')) {
@@ -327,7 +327,7 @@ class OrderResource extends Resource
                         && ! $record->isInPaymentReview())
                     ->requiresConfirmation()
                     ->modalHeading('Cancelar pedido não pago')
-                    ->modalDescription("Use só para pedido que não foi pago. Se o cliente pagar depois (ex.: PIX já gerado), o pagamento aparece em 'Pagamento em revisão' para estorno.")
+                    ->modalDescription("Use só para pedido que não foi pago. Se o cliente pagar depois (ex.: PIX já gerado), o pagamento aparece em 'Pagamento em revisão' para estorno. O cliente recebe um e-mail avisando do cancelamento.")
                     ->modalSubmitActionLabel('Sim, cancelar pedido')
                     ->form([
                         Forms\Components\Textarea::make('reason')

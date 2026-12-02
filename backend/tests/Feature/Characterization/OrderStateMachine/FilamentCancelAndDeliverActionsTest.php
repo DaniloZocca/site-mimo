@@ -6,6 +6,8 @@ namespace Tests\Feature\Characterization\OrderStateMachine;
 
 use App\Enums\OrderStatus;
 use App\Filament\Resources\OrderResource\Pages\ListOrders;
+use App\Mail\OrderCancelledMail;
+use App\Mail\OrderDeliveredMail;
 use App\Mail\OrderPrintingStartedMail;
 use App\Mail\OrderShippedMail;
 use App\Models\Order;
@@ -24,7 +26,8 @@ use Tests\Feature\Characterization\Support\SendsMercadoPagoWebhooks;
 
 /**
  * M-10: ações "Cancelar Pedido" (só pedido não pago, fora de revisão de pagamento) e "Marcar como Entregue"
- * (só expedido), e os e-mails de impressão e envio disparados pelo painel (bug #21).
+ * (só expedido), e os e-mails de impressão e envio disparados pelo painel (bug #21); desde o M-97, cancelar e
+ * entregar também mandam e-mail.
  * Sem Queue::fake(): os listeners rodam na fila sync e o Mail::fake() da base registra os e-mails.
  */
 #[Group('characterization')]
@@ -74,7 +77,7 @@ class FilamentCancelAndDeliverActionsTest extends CharacterizationTestCase
             : $component->assertTableActionHidden($action, $order);
     }
 
-    public function test_cancelar_pedido_pendente_grava_status_e_log_com_motivo_sem_email(): void
+    public function test_cancelar_pedido_pendente_grava_status_e_log_com_motivo_e_manda_email_sem_o_motivo(): void
     {
         $order = Order::factory()->status(OrderStatus::PENDING_PAYMENT)->create(['customer_email' => self::CUSTOMER_EMAIL]);
 
@@ -89,7 +92,10 @@ class FilamentCancelAndDeliverActionsTest extends CharacterizationTestCase
             ['pending_payment', 'cancelled', 'Pedido cancelado pelo painel. Motivo: Cliente desistiu da compra', ProductionLog::CODE_STATUS_CHANGE, false],
             [$log->previous_status, $log->new_status, $log->notes, $log->code, $log->is_internal]
         );
-        Mail::assertNothingOutgoing();
+        // M-97 (OK do Zocca em 2026-12-02): cancelar manda 1 e-mail ao cliente; o motivo é interno e não vai nele
+        Mail::assertSent(OrderCancelledMail::class, 1);
+        Mail::assertSent(OrderCancelledMail::class, fn (OrderCancelledMail $m): bool => $m->hasTo(self::CUSTOMER_EMAIL)
+            && ! str_contains($m->render(), 'Cliente desistiu'));
     }
 
     public function test_cancelar_exige_motivo(): void
@@ -182,7 +188,7 @@ class FilamentCancelAndDeliverActionsTest extends CharacterizationTestCase
         $this->assertSame(1, $order->productionLogs()->where('code', ProductionLog::CODE_PAYMENT_AFTER_CANCELLATION)->count());
     }
 
-    public function test_marcar_como_entregue_grava_status_e_log_sem_email(): void
+    public function test_marcar_como_entregue_grava_status_e_log_e_manda_email(): void
     {
         $order = Order::factory()->status(OrderStatus::SHIPPED)->create(['customer_email' => self::CUSTOMER_EMAIL]);
 
@@ -197,7 +203,9 @@ class FilamentCancelAndDeliverActionsTest extends CharacterizationTestCase
             ['shipped', 'delivered', 'Encomenda entregue ao cliente.', ProductionLog::CODE_STATUS_CHANGE, false],
             [$log->previous_status, $log->new_status, $log->notes, $log->code, $log->is_internal]
         );
-        Mail::assertNothingOutgoing();
+        // M-97 (OK do Zocca em 2026-12-02): entregar manda 1 e-mail ao cliente
+        Mail::assertSent(OrderDeliveredMail::class, 1);
+        Mail::assertSent(OrderDeliveredMail::class, fn (OrderDeliveredMail $m): bool => $m->hasTo(self::CUSTOMER_EMAIL));
     }
 
     public function test_iniciar_impressao_pelo_painel_manda_um_email_ao_cliente(): void
