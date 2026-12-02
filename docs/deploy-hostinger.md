@@ -164,6 +164,9 @@ sem as credenciais no `.env`, nada é cobrado.
    - Na loja a CDN é opcional (site estático, não mexe nos limites da API); este roteiro não depende dela.
    Motivo: a API não confia em proxy; atrás da CDN todos os clientes teriam o IP da CDN e os limites por IP
    (checkout, rastreio, login) valeriam para a loja inteira; e o filtro da CDN pode barrar o webhook.
+   O webhook do Mercado Pago também tem limite por IP (M-100: 120 por minuto, `routes/api.php`), que supõe ver
+   o IP real do Mercado Pago. **Se um dia a CDN for ligada no `api.`, esse limite precisa ser revisto antes**:
+   todos os avisos chegariam com o IP da CDN e dividiriam o mesmo limite.
 
 ### 1.2 Banco
 
