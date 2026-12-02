@@ -19,6 +19,9 @@ use Tests\Feature\Characterization\Support\CharacterizationTestCase;
  */
 class CustomerAccountLogPrivacyTest extends CharacterizationTestCase
 {
+    /** M-100: o "Esqueci minha senha" faz o trabalho num job; a fila sync o executa (o e-mail segue no Mail::fake). */
+    protected bool $fakeQueue = false;
+
     /** @var list<string> */
     private array $logged = [];
 

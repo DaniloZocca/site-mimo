@@ -21,9 +21,21 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class MercadoPagoWebhookController extends Controller
 {
+    /**
+     * M-100 (S10): no máximo esta quantidade de linhas de "notificação recusada" no log por minuto, somando
+     * todos os IPs, para um robô com assinaturas falsas não encher o disco. Aviso legítimo recusado (segredo
+     * errado) cabe folgado.
+     */
+    public const REJECTION_LOG_LINES_PER_MINUTE = 20;
+
+    /** M-100: ids vindos de fora entram no log cortados neste tamanho (o corpo pode ter até 128 KB). */
+    private const LOGGED_VALUE_MAX_LENGTH = 64;
+
     public function __construct(
         private readonly MercadoPagoService $mercadoPagoService,
         private readonly PaymentApprovalValidator $approvalValidator,
@@ -71,9 +83,7 @@ class MercadoPagoWebhookController extends Controller
 
         if (! empty($webhookSecret)) {
             if (empty($xSignature) || empty($xRequestId)) {
-                Log::warning('⛔ [Webhook Fail-Closed] Requisição rejeitada: Headers x-signature ou x-request-id ausentes.', [
-                    'ip' => $request->ip(),
-                ]);
+                $this->logRejected($request, '⛔ [Webhook Fail-Closed] Requisição rejeitada: Headers x-signature ou x-request-id ausentes.');
 
                 return response()->json([
                     'message' => 'Unauthorized: Assinatura ou ID de requisição ausente.',
@@ -99,7 +109,9 @@ class MercadoPagoWebhookController extends Controller
             }
 
             if (! $ts || ! $v1) {
-                Log::warning('⛔ [Webhook Fail-Closed] Formato inválido no header x-signature.', ['x_signature' => $xSignature]);
+                $this->logRejected($request, '⛔ [Webhook Fail-Closed] Formato inválido no header x-signature.', [
+                    'x_signature' => $this->forLog($xSignature),
+                ]);
 
                 return response()->json(['message' => 'Unauthorized: Formato de assinatura inválido.'], 401);
             }
@@ -108,7 +120,7 @@ class MercadoPagoWebhookController extends Controller
             $requestTimestamp = (int) $ts;
 
             if (abs($currentTimestamp - $requestTimestamp) > 300) {
-                Log::warning('⛔ [Webhook Fail-Closed] Replay Attack mitigado: Diferença de timestamp superior a 300s.', [
+                $this->logRejected($request, '⛔ [Webhook Fail-Closed] Replay Attack mitigado: Diferença de timestamp superior a 300s.', [
                     'ts' => $requestTimestamp,
                     'now' => $currentTimestamp,
                 ]);
@@ -123,9 +135,10 @@ class MercadoPagoWebhookController extends Controller
             $calculatedHash = hash_hmac('sha256', $manifest, $webhookSecret);
 
             if (! hash_equals($calculatedHash, $v1)) {
-                Log::warning('⛔ [Webhook Fail-Closed] Assinatura HMAC inválida (Timing Attack / Spoofing bloqueado).', [
-                    'ip' => $request->ip(),
-                    'manifest' => $manifest,
+                $this->logRejected($request, '⛔ [Webhook Fail-Closed] Assinatura HMAC inválida (Timing Attack / Spoofing bloqueado).', [
+                    'data_id' => $this->forLog($dataId),
+                    'request_id' => $this->forLog($xRequestId),
+                    'ts' => $this->forLog((string) $ts),
                 ]);
 
                 return response()->json(['message' => 'Unauthorized: Assinatura criptográfica inválida.'], 401);
@@ -311,5 +324,39 @@ class MercadoPagoWebhookController extends Controller
 
             return response()->json(['message' => 'Erro interno ao processar transação de webhook.'], 500);
         }
+    }
+
+    /**
+     * M-100 (S10): grava a recusa com o IP, até REJECTION_LOG_LINES_PER_MINUTE linhas por minuto no total.
+     * Passou disso, grava uma linha avisando que as próximas daquele minuto foram omitidas e para.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    private function logRejected(Request $request, string $message, array $context = []): void
+    {
+        $logged = RateLimiter::attempt(
+            'mercadopago-webhook:log-recusa',
+            self::REJECTION_LOG_LINES_PER_MINUTE,
+            function () use ($request, $message, $context): bool {
+                Log::warning($message, ['ip' => $request->ip(), ...$context]);
+
+                return true;
+            },
+            60,
+        );
+
+        if ($logged === false) {
+            RateLimiter::attempt('mercadopago-webhook:log-recusa-omitida', 1, function (): void {
+                Log::warning('⛔ [Webhook Fail-Closed] Muitas notificações recusadas: as próximas deste minuto não vão para o log.', [
+                    'limite_por_minuto' => self::REJECTION_LOG_LINES_PER_MINUTE,
+                ]);
+            }, 60);
+        }
+    }
+
+    /** M-100: valor vindo de fora cortado para o log (tamanho de linha fixo). */
+    private function forLog(string $value): string
+    {
+        return Str::limit($value, self::LOGGED_VALUE_MAX_LENGTH);
     }
 }
