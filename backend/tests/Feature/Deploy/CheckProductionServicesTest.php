@@ -83,6 +83,10 @@ class CheckProductionServicesTest extends CharacterizationTestCase
                 ['app.frontend_url' => 'http://localhost:5173'],
                 'FRONTEND_URL não começa com https://',
             ],
+            'senha com argon em vez de bcrypt (M-100: hash de mentira do login é bcrypt)' => [
+                ['hashing.driver' => 'argon2id'],
+                'HASH_DRIVER não é bcrypt',
+            ],
         ];
     }
 
