@@ -32,8 +32,9 @@ class OrderShippedMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        $correiosUrl = $this->order->carrier_tracking_code
-            ? "https://rastreamento.correios.com.br/app/index.php?codigo={$this->order->carrier_tracking_code}"
+        // M-95: o Melhor Rastreio (do Melhor Envio) acha o pacote pelo código de qualquer transportadora (Correios, Jadlog, Loggi)
+        $carrierTrackingUrl = $this->order->carrier_tracking_code
+            ? 'https://www.melhorrastreio.com.br/rastreio/'.rawurlencode(trim((string) $this->order->carrier_tracking_code))
             : null;
 
         return new Content(
@@ -41,7 +42,7 @@ class OrderShippedMail extends Mailable implements ShouldQueue
             with: [
                 'order' => $this->order,
                 'trackingUrl' => rtrim((string) config('app.frontend_url'), '/')."/?token={$this->order->tracking_token}",
-                'correiosUrl' => $correiosUrl,
+                'carrierTrackingUrl' => $carrierTrackingUrl,
             ],
         );
     }

@@ -64,13 +64,13 @@ export const OrderSummaryCard = ({ order }) => {
         </div>
       </div>
 
-      {/* Seção de Rastreio dos Correios (Se despachado) */}
+      {/* Seção de Rastreio da transportadora (Se despachado) */}
       {hasShipping && (
         <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-300 space-y-3 shadow-chunky-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 font-fredoka font-bold text-emerald-900 text-sm">
               <Truck className="w-5 h-5 text-emerald-600" />
-              <span>Código de Rastreamento dos Correios</span>
+              <span>Código de Rastreamento</span>
             </div>
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-[10px] font-bold font-fredoka uppercase">
               SEDEX / PAC
@@ -93,12 +93,12 @@ export const OrderSummaryCard = ({ order }) => {
               </button>
 
               <a
-                href={`https://rastreamento.correios.com.br/app/index.php?codigo=${order.carrierTrackingCode}`}
+                href={`https://www.melhorrastreio.com.br/rastreio/${encodeURIComponent(order.carrierTrackingCode.trim())}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-chunky-purple py-2 px-3.5 text-xs font-bold font-fredoka flex items-center justify-center gap-1.5 whitespace-nowrap shadow-chunky-sm"
               >
-                <span>Site dos Correios</span>
+                <span>Rastrear pacote</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
