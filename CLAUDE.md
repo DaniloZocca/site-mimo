@@ -33,7 +33,7 @@ Na dúvida entre dois tamanhos, escolha o menor — exceto se tocar pagamento, q
 6. Pagamento só é aceito após `MercadoPagoService::getPayment()` confirmar `approved` + valor igual a `total_cents` + `external_reference`. Webhook: assinatura válida (fail-closed), evento idempotente, resposta 200 rápida.
 7. Rastreio anti-IDOR: `order_number` + CPF, ou `tracking_token`. Nunca exponha dados pessoais sem máscara.
 8. CPF, e-mail, telefone, tokens e segredos nunca vão para logs, exceções ou respostas.
-9. `OrderItem` é snapshot imutável: não recalcule pedidos antigos a partir de `Product`.
+9. `OrderItem` é snapshot imutável: não recalcule pedidos antigos a partir de `Product`. Inclui `print_time_hours_snapshot` (M-97: tempo de impressão por unidade na compra; o e-mail de confirmação soma tempo × quantidade e arredonda para cima, e pedido antigo sem o tempo não mostra a caixa).
 10. Nada de atalhos de teste em código de produção (ex.: IDs `SIM_`/`TEST_` que simulam pagamento aprovado). Simulação vive em testes com `Http::fake()`/mocks.
 11. Nenhuma alegação ambiental ou de saúde no site, nos e-mails ou na API sem comprovação documentada; o PLA é "biodegradável em compostagem industrial", nunca "100%", "ecológico", "sustentável", "atóxico" ou "energia limpa/renovável" (M-59; o `ContentClaimsTest` reprova as formas proibidas) (risco de propaganda enganosa, art. 37 do CDC).
 

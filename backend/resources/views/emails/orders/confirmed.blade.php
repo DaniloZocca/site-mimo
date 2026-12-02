@@ -23,7 +23,8 @@
     </td>
   </tr>
 
-  <!-- Callout de Manufatura Sob Demanda -->
+  <!-- Callout de Manufatura Sob Demanda (M-97: tempo do painel gravado na compra; pedido antigo sem o tempo não mostra) -->
+  @if($printTimeHours !== null)
   <tr>
     <td style="padding: 16px 0;">
       <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #FEF3C7; border: 2px solid #FCD34D; border-radius: 16px;">
@@ -38,7 +39,11 @@
                   <strong style="display: block; font-size: 13px; color: #78350F; margin-bottom: 2px;">
                     Tempo aproximado de impressão do seu pedido:
                   </strong>
-                  Cerca de <strong>{{ $order->estimated_total_print_time_hours ?? 4 }} horas</strong> de impressão.
+                  @if($printTimeHours === 0)
+                    Menos de <strong>1 hora</strong> de impressão.
+                  @else
+                    Cerca de <strong>{{ $printTimeHours }} {{ $printTimeHours === 1 ? 'hora' : 'horas' }}</strong> de impressão.
+                  @endif
                 </td>
               </tr>
             </table>
@@ -47,6 +52,7 @@
       </table>
     </td>
   </tr>
+  @endif
 
   <!-- Botão Principal de Rastreio -->
   <tr>

@@ -50,8 +50,35 @@ class OrderConfirmedMail extends Mailable implements ShouldQueue
                 'subtotalFormatted' => $this->formatCents($subtotalCents),
                 'discountFormatted' => $discountCents > 0 ? '− '.$this->formatCents($discountCents) : null,
                 'shippingFormatted' => $this->formatCents($shippingCents),
+                'printTimeHours' => self::printTimeHours($this->order),
             ],
         );
+    }
+
+    /**
+     * M-97: soma do tempo de impressão gravado em cada item (snapshot da compra) × quantidade, arredondada para
+     * cima em horas inteiras. 0 = menos de 1 hora. null = não mostrar (pedido antigo, sem o tempo gravado, ou
+     * tempo zero). Conta em centésimos de hora, só com inteiros.
+     */
+    public static function printTimeHours(Order $order): ?int
+    {
+        $hundredths = 0;
+
+        foreach ($order->items as $item) {
+            $snapshot = $item->print_time_hours_snapshot;
+            if ($snapshot === null || ! preg_match('/^(\d+)(?:\.(\d{1,2}))?$/', (string) $snapshot, $m)) {
+                return null;
+            }
+
+            $perUnit = ((int) $m[1]) * 100 + (int) str_pad($m[2] ?? '0', 2, '0');
+            $hundredths += $perUnit * (int) $item->quantity;
+        }
+
+        if ($hundredths <= 0) {
+            return null;
+        }
+
+        return $hundredths < 100 ? 0 : intdiv($hundredths + 99, 100);
     }
 
     private function formatCents(int $cents): string

@@ -28,6 +28,8 @@ class OrderItemFactory extends Factory
             'color_name_snapshot' => 'Roxo MIMOO',
             'size_name_snapshot' => 'Tamanho Padrão',
             'material_name_snapshot' => 'PLA Premium (Biodegradável em Compostagem Industrial)',
+            // M-97: todo pedido novo grava o tempo de impressão do produto (pedido antigo fica null)
+            'print_time_hours_snapshot' => '2.50',
             'unit_price_cents' => 5000,
             'quantity' => 1,
         ];
