@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Events\OrderCancelledEvent;
+use App\Events\OrderDeliveredEvent;
 use App\Events\OrderPrintingStartedEvent;
 use App\Events\OrderShippedEvent;
 use App\Events\OrderStatusUpdatedEvent;
@@ -196,6 +198,12 @@ class ProductionWorkflowService
                     $this->afterCommit->event($order, new OrderPrintingStartedEvent($order, $notes));
                 } elseif ($newStatus === OrderStatus::SHIPPED) {
                     $this->afterCommit->event($order, new OrderShippedEvent($order, $order->carrier_tracking_code ?? ''));
+                } elseif ($newStatus === OrderStatus::DELIVERED) {
+                    // M-97: e-mail "pedido entregue"
+                    $this->afterCommit->event($order, new OrderDeliveredEvent($order));
+                } elseif ($newStatus === OrderStatus::CANCELLED) {
+                    // M-97: e-mail "pedido cancelado" (o listener pula o cartão recusado na tela do checkout)
+                    $this->afterCommit->event($order, new OrderCancelledEvent($order));
                 }
             });
 

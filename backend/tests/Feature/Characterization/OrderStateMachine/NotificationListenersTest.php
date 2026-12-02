@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\Characterization\OrderStateMachine;
 
 use App\Enums\OrderStatus;
+use App\Events\OrderCancelledEvent;
+use App\Events\OrderDeliveredEvent;
 use App\Events\OrderPaidEvent;
 use App\Events\OrderPrintingStartedEvent;
 use App\Events\OrderShippedEvent;
 use App\Events\OrderStatusUpdatedEvent;
 use App\Jobs\ProcessOrderPaidNotification;
+use App\Listeners\SendOrderCancelledNotification;
 use App\Listeners\SendOrderConfirmedNotification;
+use App\Listeners\SendOrderDeliveredNotification;
 use App\Listeners\SendOrderPaidNotification;
 use App\Listeners\SendOrderPrintingNotification;
 use App\Listeners\SendOrderShippedNotification;
@@ -84,6 +88,12 @@ class NotificationListenersTest extends CharacterizationTestCase
     {
         // Cada listener ouve seu evento uma vez só (descoberta automática do Laravel 11, sem Event::listen duplicado).
         $this->assertSame([
+            OrderCancelledEvent::class => [
+                SendOrderCancelledNotification::class.'@handle',
+            ],
+            OrderDeliveredEvent::class => [
+                SendOrderDeliveredNotification::class.'@handle',
+            ],
             OrderPaidEvent::class => [
                 SendOrderConfirmedNotification::class.'@handle',
                 SendOrderPaidNotification::class.'@handle',

@@ -180,19 +180,25 @@ class ProductResource extends JsonResource
             'is_active' => (bool) $this->is_active,
             'isBestSeller' => false,
             'specs' => [
-                'technology' => 'FDM (Modelagem por Fusão e Deposição)',
-                'layerHeight' => '0.12mm (Ultra Definição)',
+                // M-101: ficha técnica do produto (painel, aba "Parâmetros Fabris"); vazio = null, a loja esconde
+                'technology' => static::textOrNull($this->spec_technology),
+                'layerHeight' => static::textOrNull($this->spec_layer_height),
                 'material' => ! empty($materialsList) ? $materialsList[0]['full_name'] : 'PLA Premium (Biodegradável em Compostagem Industrial)',
-                'infill' => '20% Padrão Gyroid Resistente',
+                'infill' => static::textOrNull($this->spec_infill),
                 'weight' => "{$this->weight_grams}g",
                 'origin' => 'Feito sob encomenda pela MIMOO LAB',
+                'extra' => $this->resource->specExtraItems(),
             ],
-            'careInstructions' => [
-                'Peça impressa em 3D: resistente e durável.',
-                'Evite expor a temperaturas acima de 55°C (como água fervente ou painel do carro ao sol).',
-                'Para limpeza, utilize pano levemente umedecido ou água corrente fria com sabão neutro.',
-            ],
+            // M-101: uma frase por linha do painel; lista vazia = a aba some
+            'careInstructions' => $this->resource->careInstructionLines(),
         ];
+    }
+
+    private static function textOrNull(?string $text): ?string
+    {
+        $text = trim((string) $text);
+
+        return $text === '' ? null : $text;
     }
 
     /**
