@@ -12,6 +12,7 @@ use App\Listeners\SendOrderDeliveredNotification;
 use App\Mail\OrderCancelledMail;
 use App\Mail\OrderDeliveredMail;
 use App\Models\Order;
+use App\Models\ProductionLog;
 use App\Services\ProductionWorkflowService;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Mail;
@@ -80,6 +81,39 @@ class OrderCancelledAndDeliveredMailTest extends CharacterizationTestCase
 
         $this->assertSame(OrderStatus::CANCELLED, $order->fresh()->status);
         Mail::assertNothingOutgoing();
+    }
+
+    public function test_estorno_de_pedido_em_revisao_cancela_sem_email(): void
+    {
+        // Revisão de segurança: o cliente pagou (valor divergente) e foi estornado; "não recebemos a confirmação
+        // do pagamento" seria falso
+        $order = Order::factory()->status(OrderStatus::PENDING_PAYMENT)->create(['total_cents' => 10000, 'customer_email' => self::CUSTOMER_EMAIL]);
+        $order->payments()->create(['provider' => 'mercadopago', 'method' => 'pix', 'external_id' => '888', 'status' => 'approved', 'http_status' => 202, 'order_status' => 'pending_payment']);
+        $order->productionLogs()->create([
+            'previous_status' => 'pending_payment', 'new_status' => 'pending_payment', 'notes' => 'divergência',
+            'code' => ProductionLog::CODE_PAYMENT_REVIEW, 'reference' => '888', 'is_internal' => true, 'created_at' => now(),
+        ]);
+        $this->apiReturnsPayment(888, 'refunded', $order);
+
+        $this->postSignedWebhook('888')->assertOk();
+
+        $this->assertSame(OrderStatus::CANCELLED, $order->fresh()->status);
+        Mail::assertNothingOutgoing();
+    }
+
+    public function test_pedido_pago_cancelado_nao_recebe_este_email(): void
+    {
+        // Nenhum caminho de produção cancela pedido pago (estorno é manual), mas a máquina permite in_queue → cancelled
+        $order = Order::factory()->status(OrderStatus::IN_QUEUE)->create(['customer_email' => self::CUSTOMER_EMAIL, 'paid_at' => now()]);
+
+        $this->assertTrue($this->workflow()->transitionFrom($order, OrderStatus::IN_QUEUE, OrderStatus::CANCELLED, 'teste'));
+
+        Mail::assertNothingOutgoing();
+    }
+
+    public function test_listener_espera_60_segundos_na_fila(): void
+    {
+        $this->assertSame(60, (new SendOrderCancelledNotification)->delay);
     }
 
     public function test_entrega_pelo_servico_manda_um_email_de_entregue(): void
