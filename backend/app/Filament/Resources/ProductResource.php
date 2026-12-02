@@ -124,6 +124,65 @@ class ProductResource extends Resource
                                     ->default(14.0)
                                     ->required()
                                     ->helperText('Horas que a máquina FDM levará para manufaturar a unidade.'),
+
+                                // M-101: ficha técnica e cuidados por produto (antes eram fixos para todos)
+                                Forms\Components\Section::make('Ficha Técnica 3D (aparece na loja)')
+                                    ->description('Campo vazio: o item some da aba "Ficha Técnica 3D" da loja.')
+                                    ->schema([
+                                        Forms\Components\TextInput::make('spec_technology')
+                                            ->label('Tecnologia de impressão')
+                                            ->default(Product::DEFAULT_SPEC_TECHNOLOGY)
+                                            ->maxLength(80)
+                                            ->rules([MaterialResource::contentClaimsRule()]),
+
+                                        Forms\Components\TextInput::make('spec_layer_height')
+                                            ->label('Altura de camada')
+                                            ->default(Product::DEFAULT_SPEC_LAYER_HEIGHT)
+                                            ->maxLength(60)
+                                            ->rules([MaterialResource::contentClaimsRule()])
+                                            ->helperText('Ex.: 0.20mm (Padrão)'),
+
+                                        Forms\Components\TextInput::make('spec_infill')
+                                            ->label('Preenchimento (infill)')
+                                            ->default(Product::DEFAULT_SPEC_INFILL)
+                                            ->maxLength(60)
+                                            ->rules([MaterialResource::contentClaimsRule()])
+                                            ->helperText('Ex.: 15% Grid'),
+
+                                        Forms\Components\Repeater::make('spec_extra')
+                                            ->label('Outros itens da ficha')
+                                            ->addActionLabel('Adicionar item')
+                                            ->defaultItems(0)
+                                            ->maxItems(Product::SPEC_EXTRA_MAX_ITEMS)
+                                            ->reorderable()
+                                            ->columns(2)
+                                            ->columnSpanFull()
+                                            ->helperText('Até '.Product::SPEC_EXTRA_MAX_ITEMS.' itens, na ordem desta lista. Ex.: "Acabamento" + "Lixado à mão".')
+                                            ->schema([
+                                                Forms\Components\TextInput::make('label')
+                                                    ->label('Nome')
+                                                    ->required()
+                                                    ->maxLength(Product::SPEC_EXTRA_LABEL_MAX)
+                                                    ->rules([MaterialResource::contentClaimsRule()]),
+
+                                                Forms\Components\TextInput::make('value')
+                                                    ->label('Valor')
+                                                    ->required()
+                                                    ->maxLength(Product::SPEC_EXTRA_VALUE_MAX)
+                                                    ->rules([MaterialResource::contentClaimsRule()]),
+                                            ]),
+
+                                        Forms\Components\Textarea::make('care_instructions')
+                                            ->label('Cuidados com a Peça')
+                                            ->default(Product::DEFAULT_CARE_INSTRUCTIONS)
+                                            ->rows(4)
+                                            ->maxLength(1000)
+                                            ->rules([MaterialResource::contentClaimsRule()])
+                                            ->columnSpanFull()
+                                            ->helperText('Uma frase por linha. Vazio: a aba "Cuidados com a Peça" some da loja.'),
+                                    ])
+                                    ->columns(3)
+                                    ->columnSpanFull(),
                             ])
                             ->columns(3),
 

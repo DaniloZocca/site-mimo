@@ -25,7 +25,33 @@ class Product extends Model
         'estimated_print_time_hours',
         'allowed_materials',
         'is_active',
+        'spec_technology',
+        'spec_layer_height',
+        'spec_infill',
+        'spec_extra',
+        'care_instructions',
     ];
+
+    /**
+     * M-101: textos que o formulário do painel já traz preenchidos num produto novo (os mesmos que eram
+     * fixos para todos até a M-101). A migration dos produtos antigos tem os seus próprios literais.
+     */
+    public const DEFAULT_SPEC_TECHNOLOGY = 'FDM (Modelagem por Fusão e Deposição)';
+
+    public const DEFAULT_SPEC_LAYER_HEIGHT = '0.12mm (Ultra Definição)';
+
+    public const DEFAULT_SPEC_INFILL = '20% Padrão Gyroid Resistente';
+
+    public const DEFAULT_CARE_INSTRUCTIONS = "Peça impressa em 3D: resistente e durável.\n"
+        ."Evite expor a temperaturas acima de 55°C (como água fervente ou painel do carro ao sol).\n"
+        .'Para limpeza, utilize pano levemente umedecido ou água corrente fria com sabão neutro.';
+
+    /** Itens livres da ficha técnica: quantidade e tamanhos máximos. */
+    public const SPEC_EXTRA_MAX_ITEMS = 6;
+
+    public const SPEC_EXTRA_LABEL_MAX = 30;
+
+    public const SPEC_EXTRA_VALUE_MAX = 60;
 
     /**
      * @return array<string, string>
@@ -38,6 +64,7 @@ class Product extends Model
             'estimated_print_time_hours' => 'decimal:2',
             'allowed_materials' => 'array',
             'is_active' => 'boolean',
+            'spec_extra' => 'array',
         ];
     }
 
@@ -70,6 +97,38 @@ class Product extends Model
             fn (mixed $code): string => $code instanceof \BackedEnum ? (string) $code->value : strtolower(trim((string) $code)),
             $codes
         ));
+    }
+
+    /**
+     * Itens livres da ficha (M-101) na ordem do painel, só os com nome e valor preenchidos.
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    public function specExtraItems(): array
+    {
+        $items = [];
+        foreach (is_array($this->spec_extra) ? $this->spec_extra : [] as $item) {
+            $label = is_array($item) ? trim((string) ($item['label'] ?? '')) : '';
+            $value = is_array($item) ? trim((string) ($item['value'] ?? '')) : '';
+
+            if ($label !== '' && $value !== '') {
+                $items[] = ['label' => $label, 'value' => $value];
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * Frases de "Cuidados com a Peça" (M-101): uma por linha, sem as linhas vazias.
+     *
+     * @return list<string>
+     */
+    public function careInstructionLines(): array
+    {
+        $lines = preg_split('/\R/u', (string) $this->care_instructions) ?: [];
+
+        return array_values(array_filter(array_map('trim', $lines), fn (string $line): bool => $line !== ''));
     }
 
     public function images(): HasMany
