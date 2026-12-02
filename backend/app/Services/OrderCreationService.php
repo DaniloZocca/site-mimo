@@ -207,6 +207,8 @@ class OrderCreationService
                 'color_name_snapshot' => $color->name,
                 'size_name_snapshot' => $size?->name ?? 'Tamanho Padrão',
                 'material_name_snapshot' => $material->full_name,
+                // M-97: tempo de impressão por unidade cadastrado no painel, na hora da compra
+                'print_time_hours_snapshot' => $product->estimated_print_time_hours,
                 'unit_price_cents' => $unitPriceCents,
                 'quantity' => $item->quantity,
             ];
@@ -268,6 +270,7 @@ class OrderCreationService
                     'color_name_snapshot' => $itemData['color_name_snapshot'],
                     'size_name_snapshot' => $itemData['size_name_snapshot'],
                     'material_name_snapshot' => $itemData['material_name_snapshot'],
+                    'print_time_hours_snapshot' => $itemData['print_time_hours_snapshot'],
                     'unit_price_cents' => $itemData['unit_price_cents'],
                     'quantity' => $itemData['quantity'],
                 ]);

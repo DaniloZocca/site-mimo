@@ -22,6 +22,7 @@ class OrderItem extends Model
         'color_name_snapshot',
         'size_name_snapshot',
         'material_name_snapshot',
+        'print_time_hours_snapshot',
         'unit_price_cents',
         'quantity',
     ];
@@ -33,6 +34,7 @@ class OrderItem extends Model
     {
         return [
             'unit_price_cents' => 'integer',
+            'print_time_hours_snapshot' => 'decimal:2',
             'quantity' => 'integer',
         ];
     }
