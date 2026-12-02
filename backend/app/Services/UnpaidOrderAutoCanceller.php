@@ -22,7 +22,10 @@ use Throwable;
  * - `pending` / `in_process` / `authorized`: só cancela com `date_of_expiration` já vencida; sem vencimento
  *   (ex.: cartão em análise) nunca cancela sozinho;
  * - pagamento não encontrado (404) ou erro na consulta: não cancela, loga;
- * - linha de order_payments sem external_id (falha antes de cobrar) conta como "sem pagamento";
+ * - pedido sem nenhum external_id gravado (falha ou timeout do gateway no checkout): busca no Mercado Pago pelo
+ *   número do pedido (num timeout a cobrança pode existir sem ter sido gravada); sem nada lá = "sem pagamento";
+ *   busca com erro = não cancela;
+ * - o vencimento só conta com uma folga de EXPIRATION_GRACE_MINUTES (PIX pago no último minuto, relógio);
  * - qualquer outro status (cancelado, recusado, vencido, estornado): pode cancelar.
  * Pedido que não pôde ser decidido ganha um "não conferir até" no cache, para não prender a rodada.
  */
@@ -34,6 +37,9 @@ class UnpaidOrderAutoCanceller
 
     /** Não conferir de novo na rodada seguinte (de hora em hora): a margem garante que os outros pedidos passem. */
     public const RECHECK_AFTER_MINUTES = 65;
+
+    /** Folga depois do date_of_expiration antes de considerar o pagamento vencido. */
+    public const EXPIRATION_GRACE_MINUTES = 30;
 
     public const CANCELLATION_NOTE = 'Pedido cancelado automaticamente: pagamento não confirmado em 1 dia.';
 
@@ -80,14 +86,20 @@ class UnpaidOrderAutoCanceller
         $cancelled = 0;
         $skipped = 0;
 
-        foreach ($this->candidates()->lazy(100) as $order) {
+        // Só os ids (cancelar encolhe o conjunto, o que desloca uma paginação por OFFSET)
+        foreach ($this->candidates()->pluck('id') as $orderId) {
             if ($checked >= self::BATCH_SIZE) {
                 break;
             }
 
-            if (Cache::has(self::skipKey($order))) {
+            if (Cache::has(self::skipKey($orderId))) {
                 $skipped++;
 
+                continue;
+            }
+
+            $order = Order::find($orderId);
+            if ($order === null) {
                 continue;
             }
 
@@ -135,7 +147,19 @@ class UnpaidOrderAutoCanceller
         $paymentIds = $order->payments()
             ->whereNotNull('external_id')
             ->where('external_id', '!=', '')
-            ->pluck('external_id');
+            ->pluck('external_id')
+            ->map(fn ($id): string => (string) $id)
+            ->all();
+
+        if ($paymentIds === []) {
+            $found = $this->mercadoPago->searchPaymentIdsByExternalReference($order->order_number);
+
+            if ($found === null) {
+                return [self::DECISION_LOOKUP_FAILED, null];
+            }
+
+            $paymentIds = $found;
+        }
 
         $recheckAt = null;
 
@@ -163,8 +187,10 @@ class UnpaidOrderAutoCanceller
                 return [self::DECISION_PENDING_NO_EXPIRATION, null];
             }
 
-            if ($expiration->isFuture()) {
-                $recheckAt = $recheckAt === null ? $expiration : max($recheckAt, $expiration);
+            $expiredAt = $expiration->addMinutes(self::EXPIRATION_GRACE_MINUTES);
+
+            if ($expiredAt->isFuture()) {
+                $recheckAt = $recheckAt === null ? $expiredAt : max($recheckAt, $expiredAt);
             }
         }
 
@@ -202,7 +228,7 @@ class UnpaidOrderAutoCanceller
     private function postpone(Order $order, string $decision, ?CarbonImmutable $recheckAt): void
     {
         $until = $recheckAt ?? CarbonImmutable::now()->addMinutes(self::RECHECK_AFTER_MINUTES);
-        Cache::put(self::skipKey($order), true, $until);
+        Cache::put(self::skipKey($order->getKey()), true, $until);
 
         // Aviso no máximo 1 vez por dia por pedido e motivo (o pedido volta a ser conferido toda hora)
         if ($decision === self::DECISION_PENDING_NOT_EXPIRED
@@ -219,9 +245,9 @@ class UnpaidOrderAutoCanceller
         Log::warning($message, ['order_number' => $order->order_number, 'decision' => $decision]);
     }
 
-    private static function skipKey(Order $order): string
+    private static function skipKey(string $orderId): string
     {
-        return "mimoo:auto-cancel:nao-conferir-ate:{$order->getKey()}";
+        return "mimoo:auto-cancel:nao-conferir-ate:{$orderId}";
     }
 
     private static function parseDate(mixed $value): ?CarbonImmutable

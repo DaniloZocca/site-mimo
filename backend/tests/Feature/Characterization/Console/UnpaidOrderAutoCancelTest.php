@@ -76,6 +76,19 @@ class UnpaidOrderAutoCancelTest extends CharacterizationTestCase
         );
     }
 
+    /**
+     * Resposta da busca /v1/payments/search?external_reference=… (pedido sem external_id gravado).
+     *
+     * @param  list<int>  $ids
+     */
+    private function mpSearchReturns(array $ids = []): void
+    {
+        $this->mpHttp->pushJson([
+            'paging' => ['total' => count($ids), 'limit' => 50, 'offset' => 0],
+            'results' => array_map(fn (int $id): array => ['id' => $id], $ids),
+        ], 200);
+    }
+
     private function assertUntouched(Order $order): void
     {
         $this->assertSame(OrderStatus::PENDING_PAYMENT, $order->fresh()->status);
@@ -93,6 +106,7 @@ class UnpaidOrderAutoCancelTest extends CharacterizationTestCase
     public function test_pedido_de_25_horas_sem_pagamento_e_cancelado_com_log_publico_e_email(): void
     {
         $order = $this->pendingOrder(25);
+        $this->mpSearchReturns([]);
 
         $result = $this->canceller()->run();
 
@@ -104,7 +118,9 @@ class UnpaidOrderAutoCancelTest extends CharacterizationTestCase
             [$log->previous_status, $log->new_status, $log->notes, $log->code, $log->is_internal]
         );
         Mail::assertSent(OrderCancelledMail::class, fn (OrderCancelledMail $m): bool => $m->hasTo(self::CUSTOMER_EMAIL));
-        $this->assertSame([], $this->mpHttp->requests);
+        // Sem pagamento gravado: buscou no Mercado Pago pelo número do pedido
+        $this->assertCount(1, $this->mpHttp->requests);
+        $this->assertStringContainsString('external_reference='.$order->order_number, $this->mpHttp->requests[0]->getUri());
     }
 
     public function test_pedido_de_23_horas_fica_intocado(): void
@@ -122,11 +138,37 @@ class UnpaidOrderAutoCancelTest extends CharacterizationTestCase
     {
         $order = $this->pendingOrder(30);
         $order->payments()->create(['provider' => 'mercadopago', 'method' => 'pix', 'external_id' => null, 'status' => 'error', 'http_status' => 502, 'order_status' => 'pending_payment']);
+        $this->mpSearchReturns([]);
 
         $this->canceller()->run();
 
         $this->assertSame(OrderStatus::CANCELLED, $order->fresh()->status);
-        $this->assertSame([], $this->mpHttp->requests);
+    }
+
+    public function test_cobranca_criada_num_timeout_do_checkout_e_achada_pela_busca_e_segura_o_pedido(): void
+    {
+        // Revisão de segurança: o gateway deu timeout, o checkout gravou só a linha de erro, mas o cartão foi aprovado
+        $order = $this->pendingOrder(30);
+        $order->payments()->create(['provider' => 'mercadopago', 'method' => 'credit_card', 'external_id' => null, 'status' => 'error', 'http_status' => 502, 'order_status' => 'pending_payment']);
+        $this->mpSearchReturns([4242]);
+        $this->mpReturns($order, '4242', 'approved');
+        $this->captureLogs();
+
+        $this->canceller()->run();
+
+        $this->assertUntouched($order);
+        $this->assertCount(1, $this->logsAtLevels(['warning'], 'pagamento foi aprovado'));
+        Mail::assertNothingOutgoing();
+    }
+
+    public function test_busca_com_erro_nao_cancela(): void
+    {
+        $order = $this->pendingOrder(30);
+        $this->mpHttp->pushApiError(500);
+
+        $this->canceller()->run();
+
+        $this->assertUntouched($order);
     }
 
     public function test_pix_pendente_no_prazo_fica_intocado_ate_o_vencimento(): void
@@ -154,10 +196,30 @@ class UnpaidOrderAutoCancelTest extends CharacterizationTestCase
     {
         $order = $this->pendingOrder(26);
         $id = $this->addPayment($order);
-        $this->mpReturns($order, $id, 'pending', now()->subMinutes(10)->format('Y-m-d\TH:i:s.vP'));
+        // Formato do Mercado Pago, em outro fuso (-04:00): 31 min depois do vencimento
+        $this->mpReturns($order, $id, 'pending', now()->subMinutes(31)->setTimezone('-04:00')->format('Y-m-d\TH:i:s.vP'));
 
         $this->canceller()->run();
 
+        $this->assertSame(OrderStatus::CANCELLED, $order->fresh()->status);
+    }
+
+    public function test_vencido_ha_pouco_espera_a_folga_de_30_minutos(): void
+    {
+        $order = $this->pendingOrder(26);
+        $id = $this->addPayment($order);
+        $this->mpReturns($order, $id, 'pending', now()->subMinute()->toIso8601String());
+
+        $this->canceller()->run();
+        $this->assertUntouched($order);
+
+        // Não confere de novo antes de vencimento + folga
+        $this->travel(28)->minutes();
+        $this->assertSame(['checked' => 0, 'cancelled' => 0, 'skipped' => 1], $this->canceller()->run());
+
+        $this->travel(2)->minutes();
+        $this->mpReturns($order, $id, 'pending', now()->subMinutes(31)->toIso8601String());
+        $this->canceller()->run();
         $this->assertSame(OrderStatus::CANCELLED, $order->fresh()->status);
     }
 
@@ -308,6 +370,9 @@ class UnpaidOrderAutoCancelTest extends CharacterizationTestCase
     public function test_rodada_confere_no_maximo_20_pedidos(): void
     {
         $orders = collect(range(1, 25))->map(fn (int $i): Order => $this->pendingOrder(100 - $i));
+        foreach (range(1, 20) as $i) {
+            $this->mpSearchReturns([]);
+        }
 
         $this->assertSame(['checked' => 20, 'cancelled' => 20, 'skipped' => 0], $this->canceller()->run());
         $this->assertSame(5, Order::where('status', OrderStatus::PENDING_PAYMENT->value)->count());
@@ -368,6 +433,7 @@ class UnpaidOrderAutoCancelTest extends CharacterizationTestCase
         $none = $this->pendingOrder(30);
         $approved = $this->pendingOrder(29);
         $id = $this->addPayment($approved);
+        $this->mpSearchReturns([]);
         $this->mpReturns($approved, $id, 'approved');
 
         $this->artisan('mimoo:cancelar-pedidos-nao-pagos', ['--dry-run' => true])
@@ -384,6 +450,7 @@ class UnpaidOrderAutoCancelTest extends CharacterizationTestCase
 
         // Nada ficou marcado: a rodada de verdade confere os dois
         config(['pedidos.auto_cancel_enabled' => true]);
+        $this->mpSearchReturns([]);
         $this->mpReturns($approved, $id, 'approved');
         $this->assertSame(['checked' => 2, 'cancelled' => 1, 'skipped' => 0], $this->canceller()->run());
     }
@@ -403,6 +470,7 @@ class UnpaidOrderAutoCancelTest extends CharacterizationTestCase
     public function test_comando_ligado_cancela_e_resume(): void
     {
         $order = $this->pendingOrder(30);
+        $this->mpSearchReturns([]);
 
         $this->artisan('mimoo:cancelar-pedidos-nao-pagos')
             ->expectsOutputToContain('Conferidos: 1. Cancelados: 1. Pulados (conferir depois): 0.')

@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 use MercadoPago\Client\Common\RequestOptions;
 use MercadoPago\Client\Payment\PaymentClient;
 use MercadoPago\MercadoPagoConfig;
+use MercadoPago\Net\MPSearchRequest;
 
 class MercadoPagoService
 {
@@ -246,6 +247,37 @@ class MercadoPagoService
                 'payment_id' => (string) $paymentId,
                 ...ErrorReference::context($e),
             ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * M-97: ids dos pagamentos que o Mercado Pago tem para o pedido (busca por external_reference). Cobre a
+     * cobrança criada num timeout do checkout, que nunca chegou a ser gravada em order_payments.
+     *
+     * @return list<string>|null null se a busca falhar
+     */
+    public function searchPaymentIdsByExternalReference(string $externalReference): ?array
+    {
+        try {
+            if (! $this->hasRealAccessToken() && ! app()->environment(['local', 'testing'])) {
+                throw new PaymentGatewayNotConfiguredException;
+            }
+
+            $result = $this->client->search(new MPSearchRequest(50, 0, ['external_reference' => $externalReference]));
+
+            $ids = [];
+            foreach ((array) ($result->results ?? []) as $payment) {
+                $id = is_array($payment) ? ($payment['id'] ?? null) : ($payment->id ?? null);
+                if ($id !== null && (string) $id !== '') {
+                    $ids[] = (string) $id;
+                }
+            }
+
+            return $ids;
+        } catch (Exception $e) {
+            Log::error("Exceção ao buscar os pagamentos do pedido #{$externalReference}.", ErrorReference::context($e));
 
             return null;
         }
