@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Auth\TimingSafeEloquentUserProvider;
 use App\Queue\PrivacySafeFailedJobProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Queue\Failed\DatabaseUuidFailedJobProvider;
 use Illuminate\Queue\Failed\FailedJobProviderInterface;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Request;
@@ -75,6 +77,10 @@ class AppServiceProvider extends ServiceProvider
 
         // 2. Limites da conta de cliente (M-26): por IP e, onde há e-mail, por IP + e-mail.
         $this->configureAccountRateLimiters();
+
+        // M-100: provedor de contas que confere uma senha de mentira quando o e-mail não tem conta, para o
+        // login (loja e painel) responder no mesmo tempo com e sem conta (config/auth.php, driver abaixo).
+        Auth::provider('timing-safe-eloquent', fn (Application $app, array $config): TimingSafeEloquentUserProvider => new TimingSafeEloquentUserProvider($app['hash'], $config['model']));
 
         // 3. Listeners de app/Listeners são registrados pela descoberta automática do Laravel 11
         // (não repetir com Event::listen aqui: cada listener rodaria duas vezes).

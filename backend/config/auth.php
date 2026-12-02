@@ -70,12 +70,12 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
+            'driver' => 'timing-safe-eloquent', // M-100: login sem revelar conta pelo tempo
             'model' => env('AUTH_MODEL', User::class),
         ],
 
         'customers' => [
-            'driver' => 'eloquent',
+            'driver' => 'timing-safe-eloquent', // M-100: login sem revelar conta pelo tempo
             'model' => Customer::class,
         ],
 
