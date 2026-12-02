@@ -2,7 +2,7 @@
 
 @section('title', "Sua encomenda #{$order->order_number} foi enviada! - MIMOO LAB")
 
-@section('preheader', "Pacote despachado! Seu código de rastreamento dos Correios é {$order->carrier_tracking_code}.")
+@section('preheader', "Pacote despachado! Seu código de rastreamento é {$order->carrier_tracking_code}.")
 
 @section('content')
 <table border="0" cellpadding="0" cellspacing="0" width="100%">
@@ -17,12 +17,12 @@
       </h1>
       
       <p style="margin: 0; font-size: 13px; color: #52525B; line-height: 1.6; max-width: 480px;">
-        Olá, {{ explode(' ', trim($order->customer_name ?: 'Cliente'))[0] }}! A impressão, acabamento e embalagem da encomenda <strong style="color: #7C3AED;">#{{ $order->order_number }}</strong> foram concluídos com sucesso. Seu pacote já foi entregue aos Correios/transportadora.
+        Olá, {{ explode(' ', trim($order->customer_name ?: 'Cliente'))[0] }}! A impressão, acabamento e embalagem da encomenda <strong style="color: #7C3AED;">#{{ $order->order_number }}</strong> foram concluídos com sucesso. Seu pacote já foi entregue à transportadora.
       </p>
     </td>
   </tr>
 
-  <!-- Card do Código de Rastreio dos Correios -->
+  <!-- Card do Código de Rastreio da transportadora -->
   @if($order->carrier_tracking_code)
   <tr>
     <td style="padding: 14px 0;">
@@ -36,7 +36,7 @@
               {{ $order->carrier_tracking_code }}
             </div>
             <p style="margin: 6px 0 0 0; font-size: 10px; color: #047857;">
-              * Pode levar até 24h para as movimentações aparecerem no sistema dos Correios.
+              * Pode levar até 24h para as movimentações aparecerem no rastreio.
             </p>
           </td>
         </tr>
@@ -50,12 +50,12 @@
     <td align="center" style="padding: 16px 0 24px 0;">
       <table border="0" cellpadding="0" cellspacing="0">
         <tr>
-          @if($correiosUrl)
+          @if($carrierTrackingUrl)
           <td align="center" style="padding: 0 6px;" class="stack-column">
             @include('emails.components.button', [
-                'url' => $correiosUrl,
+                'url' => $carrierTrackingUrl,
                 'color' => '#10B981',
-                'slot' => 'Rastrear nos Correios 🚚'
+                'slot' => 'Rastrear meu pacote 🚚'
             ])
           </td>
           @endif

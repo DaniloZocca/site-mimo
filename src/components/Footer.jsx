@@ -4,6 +4,7 @@ import { CATEGORY_LIST } from '../constants/categories';
 import { LEGAL_LINKS } from '../content/legal';
 import { LOJA } from '../config/loja';
 import { Heart, Sparkles, Truck, Mail, ArrowRight, Share2 } from 'lucide-react';
+import { MascotEmoji } from './ui/MascotEmoji';
 
 export const Footer = () => {
   const { setActiveTab, setSelectedCategory } = useShop();
@@ -167,7 +168,7 @@ export const Footer = () => {
           {/* Fale com a gente */}
           <div className="lg:col-span-4 space-y-3">
             <h4 className="font-fredoka font-bold text-mimoo-dark uppercase tracking-wider text-xs border-b border-slate-200 pb-2">
-              Fale com a gente 🐮
+              Fale com a gente <MascotEmoji />
             </h4>
             <p className="font-nunito text-xs text-slate-600">
               Atendimento {LOJA.horarioAtendimento}.
@@ -203,7 +204,7 @@ export const Footer = () => {
 
         {/* Bottom Copyright & Payment Methods */}
         <div className="mt-12 pt-6 border-t-2 border-mimoo-dark/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 font-nunito">
-          <p>© 2026 MIMOO LAB Impressão 3D. Todos os direitos reservados. Feito com amor e PLA. 🐮💖</p>
+          <p>© 2026 MIMOO LAB Impressão 3D. Todos os direitos reservados. Feito com amor e PLA. <MascotEmoji />💖</p>
           
           <div className="flex items-center gap-2 font-fredoka font-bold text-[11px] text-slate-700">
             <span className="bg-slate-100 px-2 py-0.5 rounded border">PIX (10% OFF)</span>
