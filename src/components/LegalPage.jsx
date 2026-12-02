@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { useShop } from '../context/ShopContext';
 import { LEGAL_PAGES } from '../content/legal';
 import { LOJA, LOJA_CAMPOS } from '../config/loja';
+import { withMascot } from '../utils/withMascot';
 
 // M-41: Política de Privacidade e Termos de Uso. Mesmo padrão visual do HowItWorks (seção branca com bolinhas,
 // selo amarelo, título Fredoka e cards chunky). Os textos ficam em src/content/legal.js.
@@ -13,7 +14,7 @@ const MissingField = ({ field }) => (
   </span>
 );
 
-// Troca **negrito** e {{campo}} (dado da loja) pelo elemento certo; campo vazio vira o aviso "[a preencher]".
+// Troca **negrito** e {{campo}} (dado da loja) pelo elemento certo; campo vazio vira o aviso "[a preencher]"; 🐮 vira a vaquinha da logo.
 const RichText = ({ text }) =>
   text.split(/(\*\*[^*]+\*\*|\{\{\w+\}\})/g).map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) {
@@ -24,7 +25,7 @@ const RichText = ({ text }) =>
       const value = LOJA[field[1]];
       return value ? <React.Fragment key={index}>{value}</React.Fragment> : <MissingField key={index} field={field[1]} />;
     }
-    return <React.Fragment key={index}>{part}</React.Fragment>;
+    return <React.Fragment key={index}>{withMascot(part)}</React.Fragment>;
   });
 
 export const LegalPage = ({ page }) => {
@@ -78,7 +79,7 @@ export const LegalPage = ({ page }) => {
           {content.sections.map((section) => (
             <article key={section.id} id={section.id} className="card-chunky p-6 scroll-mt-40">
               <h3 className="font-fredoka font-bold text-lg text-mimoo-dark leading-snug mb-3">
-                {section.title}
+                {withMascot(section.title)}
               </h3>
 
               {section.items && (

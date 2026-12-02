@@ -21,6 +21,7 @@ import { ManufacturingStepper } from './tracking/ManufacturingStepper';
 import { OrderSummaryCard } from './tracking/OrderSummaryCard';
 import { ProductionTimelineLogs } from './tracking/ProductionTimelineLogs';
 import { LOJA } from '../config/loja';
+import { MascotEmoji } from './ui/MascotEmoji';
 
 export const TrackingView = () => {
   const { setActiveTab } = useShop();
@@ -203,7 +204,7 @@ export const TrackingView = () => {
               </div>
 
               <h1 className="font-fredoka font-bold text-3xl sm:text-4xl text-mimoo-dark leading-tight">
-                Onde está a minha <span className="text-mimoo-purple">criação 3D?</span> 🐮✨
+                Onde está a minha <span className="text-mimoo-purple">criação 3D?</span> <MascotEmoji />✨
               </h1>
 
               <p className="font-nunito text-slate-600 text-sm sm:text-base leading-relaxed max-w-lg mx-auto lg:mx-0">

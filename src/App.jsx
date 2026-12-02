@@ -13,6 +13,8 @@ import { FAQSection } from './components/FAQSection';
 import { Footer } from './components/Footer';
 import { LegalPage } from './components/LegalPage';
 import { Sparkles, Clock, ArrowRight, CheckCircle, ShieldCheck } from 'lucide-react';
+import { MascotEmoji } from './components/ui/MascotEmoji';
+import { withMascot } from './utils/withMascot';
 
 const MainContent = () => {
   const { activeTab, setActiveTab, toast } = useShop();
@@ -28,8 +30,8 @@ const MainContent = () => {
               ? 'bg-white text-slate-800' 
               : 'bg-mimoo-purple text-white'
           }`}>
-            <span className="text-base">🐮</span>
-            <span className="font-semibold">{toast.message}</span>
+            <MascotEmoji className="w-6 h-6" />
+            <span className="font-semibold">{withMascot(toast.message)}</span>
           </div>
         </div>
       )}
