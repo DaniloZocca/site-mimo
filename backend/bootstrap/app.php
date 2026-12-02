@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Middleware\LimitApiRequestBody;
 use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Support\ErrorReference;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Middleware\ValidatePostSize;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +22,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Blindagem Global de Segurança HTTP (HSTS, CSP, Anti-Clickjacking, Anti-Sniffing)
         $middleware->append(SecurityHeadersMiddleware::class);
+
+        // M-81: corpo de até 128 KB nas rotas /api/* (413 payload_too_large), checado antes de o JSON ser
+        // decodificado. Fica no lugar do ValidatePostSize, que continua valendo (post_max_size) para o resto.
+        $middleware->replace(ValidatePostSize::class, LimitApiRequestBody::class);
 
         // Conta de cliente (M-26): sem sessão responde 401 em JSON, sem redirecionar.
         // As demais rotas mantêm o padrão do Laravel (rota "login").
