@@ -17,6 +17,8 @@ use Tests\Feature\Characterization\Support\FakeMercadoPagoHttpClient;
  * M-06 (S5 da auditoria de 2026-11-27): no máximo 50 linhas na sacola, no checkout e na cotação de frete.
  * Antes, cada linha passava por até 3 consultas `exists` sem limite de linhas: 10.000 linhas prendiam o
  * servidor por ~17 s. Acima do limite, as regras de cada item nem são montadas: 422 sem tocar no banco.
+ * M-81: com 800 linhas (16× o teto e abaixo dos 128 KB da API); um corpo de 10.000 linhas já para antes, com 413
+ * (`Tests\Feature\Stack\ApiRequestBodyLimitTest`).
  */
 class CheckoutItemLinesLimitTest extends CharacterizationTestCase
 {
@@ -76,9 +78,9 @@ class CheckoutItemLinesLimitTest extends CharacterizationTestCase
         $this->assertSame([], $this->mpHttp->requests);
     }
 
-    public function test_checkout_com_10000_linhas_responde_422_sem_nenhuma_consulta_ao_banco(): void
+    public function test_checkout_com_800_linhas_responde_422_sem_nenhuma_consulta_ao_banco(): void
     {
-        $payload = $this->checkoutPayload($this->lines(10000), 'pix', null);
+        $payload = $this->checkoutPayload($this->lines(800), 'pix', null);
 
         ['response' => $response, 'queries' => $queries] = $this->countingQueries(
             fn (): TestResponse => $this->postJson('/api/checkout', $payload)
@@ -118,9 +120,9 @@ class CheckoutItemLinesLimitTest extends CharacterizationTestCase
             ->assertJsonPath('errors.items', [self::LIMIT_MESSAGE]);
     }
 
-    public function test_frete_com_10000_linhas_responde_422_sem_nenhuma_consulta_ao_banco(): void
+    public function test_frete_com_800_linhas_responde_422_sem_nenhuma_consulta_ao_banco(): void
     {
-        $payload = ['destination_cep' => '01001-000', 'items' => $this->shippingLines(10000)];
+        $payload = ['destination_cep' => '01001-000', 'items' => $this->shippingLines(800)];
 
         ['response' => $response, 'queries' => $queries] = $this->countingQueries(
             fn (): TestResponse => $this->postJson('/api/shipping/calculate', $payload)

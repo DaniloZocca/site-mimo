@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Stack;
 
 use App\Http\Middleware\LimitApiRequestBody;
+use App\Http\Request as AppRequest;
 use App\Models\Order;
+use Illuminate\Http\Request as BaseRequest;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Tests\Feature\Characterization\Support\BuildsCheckoutPayload;
 use Tests\Feature\Characterization\Support\CharacterizationTestCase;
 use Tests\Feature\Characterization\Support\FakeMercadoPagoHttpClient;
@@ -22,6 +25,33 @@ class ApiRequestBodyLimitTest extends CharacterizationTestCase
     use BuildsCheckoutPayload;
 
     private const LIMIT = LimitApiRequestBody::MAX_API_BODY_BYTES;
+
+    /**
+     * Monta a requisição como o `public/index.php` (com `App\Http\Request`), não com a do Laravel.
+     *
+     * @param  SymfonyRequest  $symfonyRequest
+     */
+    protected function createTestRequest($symfonyRequest)
+    {
+        return AppRequest::createFromBase($symfonyRequest);
+    }
+
+    /**
+     * JSON com milhares de chaves pequenas, com pelo menos $bytes bytes: o formato mais caro de decodificar.
+     */
+    private function manyKeysJson(int $bytes): string
+    {
+        $parts = [];
+        $length = 1;
+        for ($i = 0; $length < $bytes; $i++) {
+            $parts[] = $part = '"k'.$i.'":1';
+            $length += strlen($part) + 1;
+        }
+        $json = '{'.implode(',', $parts).'}';
+        $this->assertGreaterThanOrEqual($bytes, strlen($json));
+
+        return $json;
+    }
 
     /**
      * JSON válido com exatamente $bytes bytes: um campo de texto que nenhuma rota usa, preenchido até o tamanho.
@@ -95,9 +125,10 @@ class ApiRequestBodyLimitTest extends CharacterizationTestCase
         );
     }
 
-    public function test_corpo_de_55_mb_e_recusado_antes_de_ser_decodificado(): void
+    public function test_corpo_de_20_mb_com_milhoes_de_chaves_e_recusado_sem_ser_decodificado(): void
     {
-        $content = $this->jsonOfSize(55 * 1024 * 1024 - 1024);
+        $content = $this->manyKeysJson(20 * 1024 * 1024);
+        $memoryBefore = memory_get_usage();
 
         $start = hrtime(true);
         $response = $this->postRaw('/api/checkout', $content, ['CONTENT_LENGTH' => (string) strlen($content)]);
@@ -105,6 +136,55 @@ class ApiRequestBodyLimitTest extends CharacterizationTestCase
 
         $this->assertPayloadTooLarge($response);
         $this->assertLessThan(1000, $elapsedMs, 'O 413 deve sair sem decodificar o JSON.');
+        // Decodificado, esse corpo (~2 milhões de chaves) ocuparia centenas de MB; sem decodificar, só as cópias do
+        // texto (a do teste, a do Symfony e a do Request).
+        $this->assertLessThan(5 * strlen($content), memory_get_usage() - $memoryBefore);
+    }
+
+    public function test_requisicao_acima_do_limite_e_montada_sem_decodificar_o_json(): void
+    {
+        $content = $this->manyKeysJson(self::LIMIT + 1);
+        $symfony = SymfonyRequest::create('/api/checkout', 'POST', server: [
+            'CONTENT_TYPE' => 'application/json',
+            'CONTENT_LENGTH' => (string) strlen($content),
+        ], content: $content);
+
+        $request = AppRequest::createFromBase($symfony);
+
+        $this->assertSame([], $request->request->all());
+        $this->assertSame($content, $request->getContent());
+    }
+
+    public function test_requisicao_dentro_do_limite_e_montada_como_no_laravel(): void
+    {
+        $content = (string) json_encode(['customer' => ['name' => '  Fernanda  '], 'items' => [['quantity' => 2]]]);
+        $symfony = SymfonyRequest::create('/api/checkout', 'POST', server: [
+            'CONTENT_TYPE' => 'application/json',
+            'CONTENT_LENGTH' => (string) strlen($content),
+        ], content: $content);
+
+        $this->assertEquals(BaseRequest::createFromBase($symfony)->all(), AppRequest::createFromBase($symfony)->all());
+        $this->assertSame(2, AppRequest::createFromBase($symfony)->input('items.0.quantity'));
+    }
+
+    public function test_caminho_codificado_da_api_tambem_tem_o_limite(): void
+    {
+        $content = $this->jsonOfSize(self::LIMIT + 1);
+
+        $this->assertPayloadTooLarge($this->postRaw('/%61pi/checkout', $content));
+    }
+
+    public function test_multipart_sem_content_length_na_api_e_recusado(): void
+    {
+        $this->assertPayloadTooLarge($this->postRaw('/api/checkout', '', ['CONTENT_TYPE' => 'multipart/form-data; boundary=x']));
+    }
+
+    public function test_index_php_usa_a_requisicao_que_nao_decodifica_corpo_grande(): void
+    {
+        $index = (string) file_get_contents(base_path('public/index.php'));
+
+        $this->assertStringContainsString('use App\\Http\\Request;', $index);
+        $this->assertStringContainsString('->handleRequest(Request::capture())', $index);
     }
 
     public function test_corpo_exatamente_no_limite_segue_para_a_validacao(): void
