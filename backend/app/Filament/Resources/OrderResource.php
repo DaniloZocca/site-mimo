@@ -7,6 +7,7 @@ namespace App\Filament\Resources;
 use App\Enums\OrderStatus;
 use App\Filament\Resources\OrderResource\Pages;
 use App\Models\Order;
+use App\Services\PanelOrderPaymentCanceller;
 use App\Services\ProductionWorkflowService;
 use Closure;
 use Filament\Forms;
@@ -327,7 +328,7 @@ class OrderResource extends Resource
                         && ! $record->isInPaymentReview())
                     ->requiresConfirmation()
                     ->modalHeading('Cancelar pedido não pago')
-                    ->modalDescription("Use só para pedido que não foi pago. Se o cliente pagar depois (ex.: PIX já gerado), o pagamento aparece em 'Pagamento em revisão' para estorno. O cliente recebe um e-mail avisando do cancelamento.")
+                    ->modalDescription('Use só para pedido que não foi pago. Antes, o sistema cancela no Mercado Pago o PIX ou pagamento pendente (o QR code deixa de valer); se o Mercado Pago mostrar o pagamento aprovado ou não responder, o pedido não é cancelado. O cliente recebe um e-mail avisando do cancelamento.')
                     ->modalSubmitActionLabel('Sim, cancelar pedido')
                     ->form([
                         Forms\Components\Textarea::make('reason')
@@ -337,6 +338,31 @@ class OrderResource extends Resource
                             ->helperText('Fica só no histórico interno; o cliente vê apenas que o pedido foi cancelado.'),
                     ])
                     ->action(function (Order $record, array $data): void {
+                        // M-97: tela desatualizada (pago ou em revisão desde que abriu) nem chega ao Mercado Pago
+                        $current = Order::query()->whereKey($record->getKey())->first();
+                        if ($current === null || $current->status !== OrderStatus::PENDING_PAYMENT || $current->isInPaymentReview()) {
+                            Notification::make()
+                                ->title('O status deste pedido mudou. Atualize a página.')
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        // M-97: cancela antes no Mercado Pago o que o cliente ainda poderia pagar (fora de transação,
+                        // regra 4). Aprovado, erro ou recusa do Mercado Pago = pedido não é cancelado (fail-closed).
+                        $blocked = app(PanelOrderPaymentCanceller::class)->cancelOpenPayments($current);
+                        if ($blocked !== null) {
+                            Notification::make()
+                                ->title('Pedido não cancelado')
+                                ->body($blocked)
+                                ->danger()
+                                ->persistent()
+                                ->send();
+
+                            return;
+                        }
+
                         // Camada 2: o mesmo UPDATE condicional exige que o pedido não tenha entrado em revisão
                         // (o webhook pode ter registrado um pagamento divergente depois que a tela abriu)
                         $cancelled = self::applyPanelTransition(

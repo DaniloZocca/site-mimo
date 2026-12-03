@@ -284,6 +284,32 @@ class MercadoPagoService
     }
 
     /**
+     * M-97: cancela no Mercado Pago um pagamento ainda não pago (pending / in_process / authorized): o QR code do
+     * PIX deixa de valer. O Mercado Pago recusa (erro) se o pagamento já tiver sido aprovado.
+     *
+     * @return string|null status devolvido pelo Mercado Pago (esperado: `cancelled`); null se a chamada falhar
+     */
+    public function cancelPayment(string|int $paymentId): ?string
+    {
+        try {
+            if (! $this->hasRealAccessToken() && ! app()->environment(['local', 'testing'])) {
+                throw new PaymentGatewayNotConfiguredException;
+            }
+
+            $payment = $this->client->cancel((int) $paymentId);
+
+            return (string) ($payment->status ?? '');
+        } catch (Exception $e) {
+            Log::error("Exceção ao cancelar o pagamento #{$paymentId} no Mercado Pago.", [
+                'payment_id' => (string) $paymentId,
+                ...ErrorReference::context($e),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
      * Validação criptográfica do header x-signature (HMAC SHA-256).
      */
     public function validateWebhookSignature(

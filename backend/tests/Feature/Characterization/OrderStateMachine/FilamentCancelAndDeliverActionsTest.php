@@ -80,6 +80,8 @@ class FilamentCancelAndDeliverActionsTest extends CharacterizationTestCase
     public function test_cancelar_pedido_pendente_grava_status_e_log_com_motivo_e_manda_email_sem_o_motivo(): void
     {
         $order = Order::factory()->status(OrderStatus::PENDING_PAYMENT)->create(['customer_email' => self::CUSTOMER_EMAIL]);
+        // M-97: antes de cancelar, o painel procura no Mercado Pago pagamentos do pedido (aqui, nenhum)
+        $this->mpHttp->pushJson(FakeMercadoPagoHttpClient::searchResult(), 200);
 
         Livewire::test(ListOrders::class)
             ->callTableAction('cancelOrder', $order, data: ['reason' => 'Cliente desistiu da compra'])
@@ -143,6 +145,8 @@ class FilamentCancelAndDeliverActionsTest extends CharacterizationTestCase
     {
         // Modal aberto com o pedido pendente; o webhook aprova o pagamento entre a leitura do Filament e o UPDATE.
         $order = Order::factory()->status(OrderStatus::PENDING_PAYMENT)->create();
+        // M-97: antes de cancelar, o painel procura no Mercado Pago pagamentos do pedido (aqui, nenhum)
+        $this->mpHttp->pushJson(FakeMercadoPagoHttpClient::searchResult(), 200);
         $component = Livewire::test(ListOrders::class)
             ->mountTableAction('cancelOrder', $order)
             ->setTableActionData(['reason' => 'Sem pagamento']);
@@ -160,6 +164,8 @@ class FilamentCancelAndDeliverActionsTest extends CharacterizationTestCase
         // O webhook registra um pagamento divergente (revisão) entre a leitura do Filament e o UPDATE:
         // o botão ainda estava visível, mas o UPDATE condicional recusa.
         $order = Order::factory()->status(OrderStatus::PENDING_PAYMENT)->create();
+        // M-97: antes de cancelar, o painel procura no Mercado Pago pagamentos do pedido (aqui, nenhum)
+        $this->mpHttp->pushJson(FakeMercadoPagoHttpClient::searchResult(), 200);
         $component = Livewire::test(ListOrders::class)
             ->mountTableAction('cancelOrder', $order)
             ->setTableActionData(['reason' => 'Sem pagamento']);
@@ -175,6 +181,8 @@ class FilamentCancelAndDeliverActionsTest extends CharacterizationTestCase
     public function test_pagamento_aprovado_depois_do_cancelamento_pelo_painel_vai_para_revisao_sem_reabrir(): void
     {
         $order = Order::factory()->status(OrderStatus::PENDING_PAYMENT)->create(['total_cents' => 10000]);
+        // M-97: antes de cancelar, o painel procura no Mercado Pago pagamentos do pedido (aqui, nenhum)
+        $this->mpHttp->pushJson(FakeMercadoPagoHttpClient::searchResult(), 200);
         Livewire::test(ListOrders::class)
             ->callTableAction('cancelOrder', $order, data: ['reason' => 'PIX não pago'])
             ->assertHasNoTableActionErrors();
