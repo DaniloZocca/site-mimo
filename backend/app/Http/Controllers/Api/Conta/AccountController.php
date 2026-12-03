@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Conta;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Conta\DeleteCustomerAccountRequest;
 use App\Http\Requests\Conta\LoginCustomerRequest;
 use App\Http\Requests\Conta\RegisterCustomerRequest;
 use App\Http\Resources\CustomerResource;
 use App\Models\Customer;
+use App\Services\CustomerAccountDeletionService;
 use Illuminate\Contracts\Database\ConcurrencyErrorDetector;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -25,6 +28,8 @@ use Throwable;
 class AccountController extends Controller
 {
     private const INVALID_CREDENTIALS_MESSAGE = 'E-mail ou senha não conferem.';
+
+    private const WRONG_PASSWORD_MESSAGE = 'A senha não confere. Confira e tente de novo.';
 
     public const REGISTERED_MESSAGE = 'Prontinho! Enviamos um e-mail para você confirmar o cadastro. 💜 Abra o link e entre com sua senha.';
 
@@ -98,6 +103,32 @@ class AccountController extends Controller
     private function registeredResponse(): JsonResponse
     {
         return response()->json(['message' => self::REGISTERED_MESSAGE], 202);
+    }
+
+    /**
+     * M-98: o próprio cliente exclui a conta, confirmando a senha. Apaga cadastro, token de nova senha e todas as
+     * sessões (CustomerAccountDeletionService); os pedidos ficam. O log não leva id, nome nem e-mail.
+     */
+    public function destroy(DeleteCustomerAccountRequest $request, CustomerAccountDeletionService $deletion): Response
+    {
+        /** @var Customer $customer */
+        $customer = $request->user('customer');
+
+        if (! Hash::check((string) $request->validated('password'), $customer->getAuthPassword())) {
+            throw ValidationException::withMessages(['password' => self::WRONG_PASSWORD_MESSAGE]);
+        }
+
+        $deletion->delete($customer);
+
+        // logoutCurrentDevice, e não logout: a conta já não existe, então não há remember_token a trocar
+        // (o logout faria um UPDATE inútil). O cookie de "lembrar de mim" deste aparelho é apagado igual.
+        Auth::guard('customer')->logoutCurrentDevice();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        Log::info('Conta de cliente excluída.', ['motivo' => 'pedido_do_cliente']);
+
+        return response()->noContent();
     }
 
     public function me(Request $request): JsonResponse
