@@ -120,7 +120,8 @@ class AccountController extends Controller
 
         $deletion->delete($customer);
 
-        // logoutCurrentDevice, e não logout: o logout regrava o remember_token, o que recriaria a conta apagada.
+        // logoutCurrentDevice, e não logout: a conta já não existe, então não há remember_token a trocar
+        // (o logout faria um UPDATE inútil). O cookie de "lembrar de mim" deste aparelho é apagado igual.
         Auth::guard('customer')->logoutCurrentDevice();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

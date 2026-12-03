@@ -209,7 +209,13 @@ export const ShopProvider = ({ children }) => {
 
   // M-98: a API apaga a conta e encerra a sessão; a loja volta ao estado deslogado (como no logout).
   const deleteAccount = async (password) => {
-    await accountApi.deleteAccount(password);
+    try {
+      await accountApi.deleteAccount(password);
+    } catch (err) {
+      // Sessão vencida ou encerrada em outro aparelho: mostra a loja deslogada, não uma conta que já não responde.
+      if (err.status === 401) applyCustomer(null);
+      throw err;
+    }
     applyCustomer(null);
   };
 

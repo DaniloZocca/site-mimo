@@ -28,6 +28,6 @@ class CustomerAccountDeletionService
 
             // Pela query, e não por $customer->delete(): nenhum evento do model roda e nada regrava a linha.
             Customer::whereKey($customer->getKey())->delete();
-        });
+        }, attempts: 3); // MariaDB: deadlock (1213) com a gravação da sessão do mesmo cliente repete a transação.
     }
 }

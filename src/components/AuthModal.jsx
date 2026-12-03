@@ -399,7 +399,7 @@ export const AuthModal = () => {
                 <li>Não dá para desfazer. Se quiser voltar, é só criar uma conta nova. 💜</li>
               </ul>
             </div>
-            <Field label="Digite sua senha para confirmar:" icon={Lock} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+            <Field label="Digite sua senha para confirmar:" icon={Lock} type="password" required autoFocus aria-invalid={Boolean(error)} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
             <p className="text-slate-500">
               Esqueceu a senha? Saia da conta e toque em &quot;Esqueci minha senha&quot; na hora de entrar.
             </p>
@@ -411,7 +411,7 @@ export const AuthModal = () => {
             >
               {busy ? 'Só um instante...' : 'Excluir minha conta'}
             </button>
-            <button type="button" onClick={() => openDeleteConfirmation(false)} className="w-full text-mimoo-purple-dark font-fredoka font-semibold underline underline-offset-2">
+            <button type="button" onClick={() => openDeleteConfirmation(false)} disabled={busy} className="w-full text-mimoo-purple-dark font-fredoka font-semibold underline underline-offset-2 disabled:opacity-60">
               Voltar
             </button>
           </form>

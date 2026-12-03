@@ -98,8 +98,10 @@ Route::prefix('conta')->middleware(['web'])->group(function (): void {
         Route::get('/me', [AccountController::class, 'me'])->middleware('throttle:conta');
         Route::post('/logout', [AccountController::class, 'logout'])->middleware('throttle:conta');
         Route::get('/orders', CustomerOrdersController::class)->middleware('throttle:conta');
-        // M-98: excluir a própria conta (com a senha). Limite próprio por IP, sem mexer nos limites `conta-*`.
-        Route::delete('/', [AccountController::class, 'destroy'])->middleware('throttle:5,1,conta-delete');
+        // M-98: excluir a própria conta (com a senha). Limites próprios, contados por conta (o auth vem antes do
+        // throttle): 5 por minuto e 20 por hora, para quem tiver uma sessão roubada não testar senhas à vontade.
+        Route::delete('/', [AccountController::class, 'destroy'])
+            ->middleware(['throttle:5,1,conta-delete', 'throttle:20,60,conta-delete-hora']);
         Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
             ->middleware('throttle:conta-resend');
         Route::post('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])

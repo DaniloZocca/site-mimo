@@ -15,6 +15,10 @@ que a resposta sai em até 15 dias. O painel não lista contas, então a exclus�
 | Token de "nova senha" (`customer_password_reset_tokens`) | |
 | Sessões de login (`sessions`), o que desloga o cliente em todo aparelho | |
 
+E-mail de conta que ainda estava na fila (confirmação, nova senha, aviso de cadastro) leva o endereço no `payload` de
+`jobs` até sair; se o envio falhar, fica em `failed_jobs` e é apagado em 7 dias (M-54). É o mesmo risco já aceito do
+token de nova senha na fila (ver "Decisões pendentes" do `docs/coordenacao.md`).
+
 Os pedidos ficam pela obrigação fiscal e de defesa do consumidor, como a política explica. Se o cliente criar outra
 conta com o mesmo e-mail depois, os pedidos voltam a aparecer em "Meus pedidos" quando ele confirmar o e-mail.
 

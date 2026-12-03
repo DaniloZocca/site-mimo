@@ -9,7 +9,7 @@ BEGIN;
 DELETE FROM customer_password_reset_tokens WHERE email = lower(trim('EMAIL_DA_CONTA'));
 
 DELETE FROM sessions
-WHERE user_id IN (SELECT CAST(id AS CHAR) FROM customers WHERE email = lower(trim('EMAIL_DA_CONTA')));
+WHERE user_id IN (SELECT id FROM customers WHERE email = lower(trim('EMAIL_DA_CONTA')));
 
 DELETE FROM customers WHERE email = lower(trim('EMAIL_DA_CONTA'));
 
