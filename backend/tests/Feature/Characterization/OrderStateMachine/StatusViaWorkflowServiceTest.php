@@ -23,6 +23,7 @@ use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Characterization\Support\ChangesOrderRightBeforeStatusUpdate;
 use Tests\Feature\Characterization\Support\CharacterizationTestCase;
+use Tests\Feature\Characterization\Support\FakeMercadoPagoHttpClient;
 use Tests\Feature\Characterization\Support\SendsMercadoPagoWebhooks;
 
 /**
@@ -135,6 +136,10 @@ class StatusViaWorkflowServiceTest extends CharacterizationTestCase
     {
         $this->actAsPanelAdmin();
         $order = Order::factory()->status(OrderStatus::PENDING_PAYMENT)->create();
+        // M-97: o painel só cancela pedido sem cobrança gravada depois de 30 min e procura antes no Mercado Pago
+        // pagamentos do pedido (aqui, nenhum)
+        $order->forceFill(['created_at' => now()->subHour()])->save();
+        $this->mpHttp->pushJson(FakeMercadoPagoHttpClient::searchResult(), 200);
         $component = Livewire::test(ListOrders::class)
             ->mountTableAction('cancelOrder', $order)
             ->setTableActionData(['reason' => 'Cliente desistiu']);
