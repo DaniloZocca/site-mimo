@@ -76,7 +76,7 @@ export const LEGAL_PAGES = {
         title: '🗂️ Por quanto tempo guardamos',
         items: [
           '**Pedidos:** pelo tempo que a lei fiscal e o Código de Defesa do Consumidor exigem.',
-          '**Conta:** até você pedir a exclusão.',
+          '**Conta:** até você excluir a conta (ou pedir a exclusão).',
           '**Sessão de login:** até expirar por falta de uso ou até você sair.',
         ],
       },
@@ -89,11 +89,11 @@ export const LEGAL_PAGES = {
       },
       {
         id: 'excluir-conta',
-        title: '🗑️ Como pedir a exclusão da sua conta',
+        title: '🗑️ Como excluir sua conta',
         paragraphs: [
-          'Mande um e-mail para **{{emailPrivacidade}}** a partir do **e-mail da sua conta**, com o assunto "Excluir minha conta". Respondemos em até 15 dias.',
+          'Na **Área do Cliente**, toque em **Excluir minha conta** e confirme com a sua senha. Se preferir, ou se não conseguir entrar, mande um e-mail para **{{emailPrivacidade}}** a partir do **e-mail da sua conta**, com o assunto "Excluir minha conta". Respondemos em até 15 dias.',
           'Apagamos o cadastro (nome, e-mail e senha) e as sessões de login. Os pedidos já feitos continuam guardados pelo prazo da lei fiscal e de defesa do consumidor, mesmo sem a conta.',
-          'Para corrigir dados ou pedir uma cópia, o caminho é o mesmo.',
+          'Para corrigir dados ou pedir uma cópia, é só mandar um e-mail do mesmo jeito.',
         ],
       },
       {

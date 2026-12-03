@@ -98,6 +98,8 @@ Route::prefix('conta')->middleware(['web'])->group(function (): void {
         Route::get('/me', [AccountController::class, 'me'])->middleware('throttle:conta');
         Route::post('/logout', [AccountController::class, 'logout'])->middleware('throttle:conta');
         Route::get('/orders', CustomerOrdersController::class)->middleware('throttle:conta');
+        // M-98: excluir a própria conta (com a senha). Limite próprio por IP, sem mexer nos limites `conta-*`.
+        Route::delete('/', [AccountController::class, 'destroy'])->middleware('throttle:5,1,conta-delete');
         Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
             ->middleware('throttle:conta-resend');
         Route::post('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])

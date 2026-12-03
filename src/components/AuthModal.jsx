@@ -7,7 +7,8 @@ import { LEGAL_LINKS } from '../content/legal';
 import { MascotEmoji } from './ui/MascotEmoji';
 
 /**
- * Área do Cliente (M-26): login, cadastro, "Esqueci minha senha", "Nova senha" e "Meus pedidos",
+ * Área do Cliente (M-26): login, cadastro, "Esqueci minha senha", "Nova senha", "Meus pedidos" e
+ * "Excluir minha conta" (M-98, com a senha),
  * todos pela API /api/conta/* (sessão em cookie da API). Mesmo visual do modal anterior.
  */
 
@@ -144,6 +145,7 @@ export const AuthModal = () => {
     login,
     register,
     logout,
+    deleteAccount,
     refreshUser,
     resetToken,
     setResetToken,
@@ -158,6 +160,7 @@ export const AuthModal = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const dialogRef = useRef(null);
 
@@ -193,6 +196,8 @@ export const AuthModal = () => {
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
+      // Fechou a janela no meio da exclusão: na próxima vez ela abre na conta, não na confirmação.
+      setConfirmingDelete(false);
       if (previouslyFocused && typeof previouslyFocused.focus === 'function') previouslyFocused.focus();
     };
   }, [isAuthModalOpen, setIsAuthModalOpen]);
@@ -285,6 +290,27 @@ export const AuthModal = () => {
     });
   };
 
+  const openDeleteConfirmation = (confirming) => {
+    setConfirmingDelete(confirming);
+    setError(null);
+    setSuccess(null);
+    setPassword('');
+  };
+
+  const handleDeleteAccount = (e) => {
+    e.preventDefault();
+    run(async () => {
+      await deleteAccount(password);
+      // Nada do formulário anterior fica na tela para a próxima pessoa.
+      setPassword('');
+      setEmail('');
+      setName('');
+      setConfirmingDelete(false);
+      setIsAuthModalOpen(false);
+      showToast('Prontinho, sua conta foi excluída. Obrigada por ter passado por aqui! 💜', 'info');
+    });
+  };
+
   // Link de nova senha aberto com alguém logado: mostra o formulário de nova senha, não o perfil.
   const showProfile = user.isLoggedIn && !(authModalView === 'reset' && resetToken);
   const isTabView = authModalView === 'login' || authModalView === 'register';
@@ -356,12 +382,40 @@ export const AuthModal = () => {
 
           <p className="text-xs text-slate-500 font-nunito">
             {showProfile
-              ? 'Acompanhe aqui as suas encomendas sob encomenda.'
+              ? (confirmingDelete ? 'Que pena ver você partir! 😢' : 'Acompanhe aqui as suas encomendas sob encomenda.')
               : subtitle}
           </p>
         </div>
 
-        {showProfile ? (
+        {showProfile && confirmingDelete ? (
+          /* M-98: excluir a própria conta, confirmando a senha */
+          <form onSubmit={handleDeleteAccount} className="space-y-3 font-nunito text-xs">
+            <h4 className="font-fredoka font-bold text-sm text-mimoo-dark">Excluir minha conta</h4>
+            <div className="bg-mimoo-yellow-light p-4 rounded-2xl border-2 border-mimoo-dark/20 space-y-2 text-slate-700">
+              <p>Antes de confirmar, olha só o que acontece:</p>
+              <ul className="list-disc pl-4 space-y-1">
+                <li>Apagamos seu nome, e-mail e senha, e você sai da conta em todos os aparelhos.</li>
+                <li>Seus pedidos continuam guardados pelo prazo que a lei pede (é obrigação da loja). Os que estão a caminho seguem normalzinhos: é só acompanhar pelo link de rastreio do e-mail.</li>
+                <li>Não dá para desfazer. Se quiser voltar, é só criar uma conta nova. 💜</li>
+              </ul>
+            </div>
+            <Field label="Digite sua senha para confirmar:" icon={Lock} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+            <p className="text-slate-500">
+              Esqueceu a senha? Saia da conta e toque em &quot;Esqueci minha senha&quot; na hora de entrar.
+            </p>
+            <FormMessage error={error} success={success} />
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full btn-chunky-white py-2.5 text-xs font-bold text-red-500 hover:bg-red-50 disabled:opacity-60 disabled:cursor-wait"
+            >
+              {busy ? 'Só um instante...' : 'Excluir minha conta'}
+            </button>
+            <button type="button" onClick={() => openDeleteConfirmation(false)} className="w-full text-mimoo-purple-dark font-fredoka font-semibold underline underline-offset-2">
+              Voltar
+            </button>
+          </form>
+        ) : showProfile ? (
           /* Logged-in profile panel */
           <div className="space-y-4 font-nunito text-xs">
             <div className="bg-slate-50 p-4 rounded-2xl border-2 border-mimoo-dark/20 space-y-2">
@@ -406,6 +460,15 @@ export const AuthModal = () => {
               className="w-full btn-chunky-white py-2.5 text-xs font-bold text-red-500 hover:bg-red-50 disabled:opacity-60"
             >
               Sair da Conta
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openDeleteConfirmation(true)}
+              disabled={busy}
+              className="w-full text-slate-500 font-fredoka font-semibold underline underline-offset-2 disabled:opacity-60"
+            >
+              Excluir minha conta
             </button>
           </div>
         ) : (

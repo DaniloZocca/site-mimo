@@ -207,6 +207,12 @@ export const ShopProvider = ({ children }) => {
     }
   };
 
+  // M-98: a API apaga a conta e encerra a sessão; a loja volta ao estado deslogado (como no logout).
+  const deleteAccount = async (password) => {
+    await accountApi.deleteAccount(password);
+    applyCustomer(null);
+  };
+
   const refreshUser = async () => {
     try {
       const { customer } = await accountApi.me();
@@ -311,6 +317,7 @@ export const ShopProvider = ({ children }) => {
       login,
       register,
       logout,
+      deleteAccount,
       refreshUser,
       resetToken,
       setResetToken,

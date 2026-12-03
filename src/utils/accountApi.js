@@ -99,4 +99,6 @@ export const accountApi = {
       `/email/verify/${encodeURIComponent(id)}/${encodeURIComponent(hash)}?${new URLSearchParams({ expires, signature })}`
     ),
   orders: () => request('GET', '/orders'),
+  /** M-98: exclui a própria conta, confirmando a senha (DELETE /api/conta). */
+  deleteAccount: (password) => request('DELETE', '', { password }),
 };
