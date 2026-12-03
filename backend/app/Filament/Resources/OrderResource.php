@@ -353,6 +353,11 @@ class OrderResource extends Resource
                         // regra 4). Aprovado, erro ou recusa do Mercado Pago = pedido não é cancelado (fail-closed).
                         $blocked = app(PanelOrderPaymentCanceller::class)->cancelOpenPayments($current);
                         if ($blocked !== null) {
+                            // O webhook do cancelamento de um pagamento pode ter cancelado o pedido no meio do caminho
+                            if ($current->fresh()?->status === OrderStatus::CANCELLED) {
+                                $blocked .= ' O pedido já aparece como cancelado (aviso do Mercado Pago): confira os pagamentos dele no Mercado Pago.';
+                            }
+
                             Notification::make()
                                 ->title('Pedido não cancelado')
                                 ->body($blocked)

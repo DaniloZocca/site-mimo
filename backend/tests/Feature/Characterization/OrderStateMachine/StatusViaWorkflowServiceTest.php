@@ -136,7 +136,9 @@ class StatusViaWorkflowServiceTest extends CharacterizationTestCase
     {
         $this->actAsPanelAdmin();
         $order = Order::factory()->status(OrderStatus::PENDING_PAYMENT)->create();
-        // M-97: antes de cancelar, o painel procura no Mercado Pago pagamentos do pedido (aqui, nenhum)
+        // M-97: o painel só cancela pedido sem cobrança gravada depois de 30 min e procura antes no Mercado Pago
+        // pagamentos do pedido (aqui, nenhum)
+        $order->forceFill(['created_at' => now()->subHour()])->save();
         $this->mpHttp->pushJson(FakeMercadoPagoHttpClient::searchResult(), 200);
         $component = Livewire::test(ListOrders::class)
             ->mountTableAction('cancelOrder', $order)

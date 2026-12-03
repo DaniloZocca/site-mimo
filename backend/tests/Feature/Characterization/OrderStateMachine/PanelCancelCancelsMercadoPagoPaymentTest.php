@@ -53,6 +53,7 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
         return Order::factory()->status(OrderStatus::PENDING_PAYMENT)->create([
             'customer_email' => self::CUSTOMER_EMAIL,
             'total_cents' => 10000,
+            'created_at' => now()->subHours(2),
         ]);
     }
 
@@ -67,6 +68,14 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
     private function mpReturns(Order $order, int $id, string $status): void
     {
         $this->mpHttp->pushJson(FakeMercadoPagoHttpClient::payment($id, $status, $order->order_number, 100.0, 'x'), 200);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     */
+    private function mpSearchReturns(array $ids = []): void
+    {
+        $this->mpHttp->pushJson(FakeMercadoPagoHttpClient::searchResult($ids), 200);
     }
 
     private function cancelInPanel(Order $order): Testable
@@ -113,12 +122,13 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
     {
         $order = $this->pendingOrder();
         $this->addPayment($order, '555');
+        $this->mpSearchReturns();
         $this->mpReturns($order, 555, 'pending');
         $this->mpReturns($order, 555, 'cancelled'); // resposta do PUT
 
         $this->cancelInPanel($order)->assertNotified('Pedido Cancelado');
 
-        $this->assertSame(['GET /v1/payments/555', 'PUT /v1/payments/555'], $this->mpCalls());
+        $this->assertSame(['GET /v1/payments/search', 'GET /v1/payments/555', 'PUT /v1/payments/555'], $this->mpCalls());
         $this->assertSame(['status' => 'cancelled'], $this->mpHttp->lastPayload());
         $this->assertCancelled($order);
         $this->assertNoLogHasCustomerData();
@@ -128,11 +138,12 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
     {
         $order = $this->pendingOrder();
         $this->addPayment($order, '555');
+        $this->mpSearchReturns();
         $this->mpReturns($order, 555, 'approved');
 
         $this->cancelInPanel($order)->assertNotified(self::NOT_CANCELLED);
 
-        $this->assertSame(['GET /v1/payments/555'], $this->mpCalls());
+        $this->assertSame(['GET /v1/payments/search', 'GET /v1/payments/555'], $this->mpCalls());
         $this->assertNotCancelled($order);
         $this->assertCount(1, $this->logsAtLevels(['warning'], 'Cancelamento pelo painel recusado'));
         $this->assertNoLogHasCustomerData();
@@ -142,11 +153,12 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
     {
         $order = $this->pendingOrder();
         $this->addPayment($order, '555');
+        $this->mpSearchReturns();
         $this->mpHttp->pushApiError(500);
 
         $this->cancelInPanel($order)->assertNotified(self::NOT_CANCELLED);
 
-        $this->assertSame(['GET /v1/payments/555'], $this->mpCalls());
+        $this->assertSame(['GET /v1/payments/search', 'GET /v1/payments/555'], $this->mpCalls());
         $this->assertNotCancelled($order);
     }
 
@@ -154,6 +166,7 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
     {
         $order = $this->pendingOrder();
         $this->addPayment($order, '555');
+        $this->mpSearchReturns();
         $this->mpHttp->pushApiError(404, ['message' => 'Payment not found']);
 
         $this->cancelInPanel($order)->assertNotified(self::NOT_CANCELLED);
@@ -166,12 +179,13 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
         // Ex.: o cliente pagou entre a consulta e o PUT: o Mercado Pago não cancela pagamento aprovado
         $order = $this->pendingOrder();
         $this->addPayment($order, '555');
+        $this->mpSearchReturns();
         $this->mpReturns($order, 555, 'pending');
         $this->mpHttp->pushApiError(400, ['message' => 'Invalid action']);
 
         $this->cancelInPanel($order)->assertNotified(self::NOT_CANCELLED);
 
-        $this->assertSame(['GET /v1/payments/555', 'PUT /v1/payments/555'], $this->mpCalls());
+        $this->assertSame(['GET /v1/payments/search', 'GET /v1/payments/555', 'PUT /v1/payments/555'], $this->mpCalls());
         $this->assertNotCancelled($order);
     }
 
@@ -179,6 +193,7 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
     {
         $order = $this->pendingOrder();
         $this->addPayment($order, '555');
+        $this->mpSearchReturns();
         $this->mpReturns($order, 555, 'in_process');
         $this->mpReturns($order, 555, 'in_process');
 
@@ -192,12 +207,13 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
         $order = $this->pendingOrder();
         $this->addPayment($order, '555', 'rejected');
         $this->addPayment($order, '556');
+        $this->mpSearchReturns();
         $this->mpReturns($order, 555, 'rejected');
         $this->mpReturns($order, 556, 'cancelled');
 
         $this->cancelInPanel($order)->assertNotified('Pedido Cancelado');
 
-        $this->assertSame(['GET /v1/payments/555', 'GET /v1/payments/556'], $this->mpCalls());
+        $this->assertSame(['GET /v1/payments/search', 'GET /v1/payments/555', 'GET /v1/payments/556'], $this->mpCalls());
         $this->assertCancelled($order);
     }
 
@@ -206,13 +222,14 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
         $order = $this->pendingOrder();
         $this->addPayment($order, '555', 'rejected');
         $this->addPayment($order, '556');
+        $this->mpSearchReturns();
         $this->mpReturns($order, 555, 'rejected');
         $this->mpReturns($order, 556, 'pending');
         $this->mpReturns($order, 556, 'cancelled');
 
         $this->cancelInPanel($order)->assertNotified('Pedido Cancelado');
 
-        $this->assertSame(['GET /v1/payments/555', 'GET /v1/payments/556', 'PUT /v1/payments/556'], $this->mpCalls());
+        $this->assertSame(['GET /v1/payments/search', 'GET /v1/payments/555', 'GET /v1/payments/556', 'PUT /v1/payments/556'], $this->mpCalls());
         $this->assertCancelled($order);
     }
 
@@ -220,11 +237,12 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
     {
         $order = $this->pendingOrder();
         $this->addPayment($order, '555');
+        $this->mpSearchReturns();
         $this->mpReturns($order, 555, 'charged_back');
 
         $this->cancelInPanel($order)->assertNotified(self::NOT_CANCELLED);
 
-        $this->assertSame(['GET /v1/payments/555'], $this->mpCalls());
+        $this->assertSame(['GET /v1/payments/search', 'GET /v1/payments/555'], $this->mpCalls());
         $this->assertNotCancelled($order);
         $this->assertStringContainsString('"charged_back"', PanelOrderPaymentCanceller::unexpectedStatusMessage('charged_back'));
         $this->assertSame(
@@ -238,7 +256,7 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
     {
         // Timeout no checkout: a cobrança existe no Mercado Pago sem external_id gravado
         $order = $this->pendingOrder();
-        $this->mpHttp->pushJson(FakeMercadoPagoHttpClient::searchResult([777]), 200);
+        $this->mpSearchReturns([777]);
         $this->mpReturns($order, 777, 'pending');
         $this->mpReturns($order, 777, 'cancelled');
 
@@ -254,7 +272,7 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
         $order->payments()->create([
             'provider' => 'mercadopago', 'method' => 'pix', 'status' => 'error', 'http_status' => 502, 'order_status' => 'pending_payment',
         ]);
-        $this->mpHttp->pushJson(FakeMercadoPagoHttpClient::searchResult(), 200);
+        $this->mpSearchReturns();
 
         $this->cancelInPanel($order)->assertNotified('Pedido Cancelado');
 
@@ -288,5 +306,66 @@ class PanelCancelCancelsMercadoPagoPaymentTest extends CharacterizationTestCase
         $this->assertSame([], $this->mpCalls());
         $this->assertSame(OrderStatus::IN_QUEUE, $order->fresh()->status);
         $this->assertSame(0, $order->productionLogs()->count());
+    }
+
+    public function test_pedido_recente_sem_cobranca_gravada_nao_e_cancelado(): void
+    {
+        // Checkout em andamento: a linha de order_payments só é gravada depois da resposta do Mercado Pago
+        $order = $this->pendingOrder();
+        $order->forceFill(['created_at' => now()->subMinutes(29)])->save();
+
+        $this->cancelInPanel($order)->assertNotified(self::NOT_CANCELLED);
+
+        $this->assertSame([], $this->mpCalls());
+        $this->assertNotCancelled($order);
+    }
+
+    public function test_cobranca_nao_gravada_achada_pela_busca_junto_com_a_gravada(): void
+    {
+        // 1ª tentativa gravada e recusada; uma 2ª cobrança existe no Mercado Pago sem ter sido gravada
+        $order = $this->pendingOrder();
+        $this->addPayment($order, '555', 'rejected');
+        $this->mpSearchReturns([555, 777]);
+        $this->mpReturns($order, 555, 'rejected');
+        $this->mpReturns($order, 777, 'pending');
+        $this->mpReturns($order, 777, 'cancelled');
+
+        $this->cancelInPanel($order)->assertNotified('Pedido Cancelado');
+
+        $this->assertSame(['GET /v1/payments/search', 'GET /v1/payments/555', 'GET /v1/payments/777', 'PUT /v1/payments/777'], $this->mpCalls());
+        $this->assertCancelled($order);
+    }
+
+    public function test_um_aprovado_entre_dois_nao_cancela_nenhum_no_mercado_pago(): void
+    {
+        $order = $this->pendingOrder();
+        $this->addPayment($order, '555');
+        $this->addPayment($order, '556');
+        $this->mpSearchReturns();
+        $this->mpReturns($order, 555, 'pending');
+        $this->mpReturns($order, 556, 'approved');
+
+        $this->cancelInPanel($order)->assertNotified(self::NOT_CANCELLED);
+
+        $this->assertSame(['GET /v1/payments/search', 'GET /v1/payments/555', 'GET /v1/payments/556'], $this->mpCalls());
+        $this->assertNotCancelled($order);
+    }
+
+    public function test_segundo_cancelamento_falha_e_o_aviso_conta_o_primeiro(): void
+    {
+        $order = $this->pendingOrder();
+        $this->addPayment($order, '555');
+        $this->addPayment($order, '556');
+        $this->mpSearchReturns();
+        $this->mpReturns($order, 555, 'pending');
+        $this->mpReturns($order, 556, 'pending');
+        $this->mpReturns($order, 555, 'cancelled');
+        $this->mpHttp->pushApiError(500);
+
+        $this->assertSame(
+            PanelOrderPaymentCanceller::MESSAGE_CANCEL_FAILED.' Atenção: 1 pagamento(s) pendente(s) deste pedido já foram cancelados no Mercado Pago.',
+            app(PanelOrderPaymentCanceller::class)->cancelOpenPayments($order),
+        );
+        $this->assertSame(OrderStatus::PENDING_PAYMENT, $order->fresh()->status);
     }
 }

@@ -13,9 +13,10 @@ use Illuminate\Support\Facades\Log;
  *
  * Fail-closed (decisão do Zocca em 2026-12-02): se o Mercado Pago mostrar um pagamento aprovado, um status que
  * não dá para cancelar (estornado, em disputa...), não responder ou não cancelar, o pedido NÃO é cancelado e o
- * operador vê o motivo. Pagamentos que o pedido tem: os external_id gravados em order_payments; sem nenhum, a
- * busca pelo número do pedido (num timeout do checkout a cobrança pode existir sem ter sido gravada), como no
- * cancelamento automático. Fora de qualquer transação (regra 4).
+ * operador vê o motivo. Pagamentos do pedido: os external_id gravados em order_payments mais a busca pelo número
+ * do pedido (num timeout do checkout a cobrança pode existir sem ter sido gravada). Consulta todos antes de
+ * cancelar qualquer um. Pedido sem cobrança gravada e criado há menos de 30 min não é cancelado (checkout em
+ * andamento). Fora de qualquer transação (regra 4).
  */
 class PanelOrderPaymentCanceller
 {
@@ -24,6 +25,11 @@ class PanelOrderPaymentCanceller
 
     /** Pagamentos que já não cobram nada: não seguram o cancelamento. */
     private const CLOSED_STATUSES = ['rejected', 'cancelled'];
+
+    /** Pedido sem cobrança gravada mais novo que isto: o checkout pode estar em andamento. */
+    public const RECENT_ORDER_MINUTES = 30;
+
+    public const MESSAGE_TOO_RECENT = 'Este pedido foi criado há menos de 30 minutos e o pagamento pode ainda estar sendo gerado no Mercado Pago. Ele não foi cancelado: tente de novo daqui a pouco.';
 
     public const MESSAGE_UNREACHABLE = 'Não consegui consultar o Mercado Pago agora. O pedido não foi cancelado: tente de novo em alguns minutos.';
 
@@ -40,25 +46,30 @@ class PanelOrderPaymentCanceller
      */
     public function cancelOpenPayments(Order $order): ?string
     {
-        $paymentIds = $order->payments()
+        $recorded = $order->payments()
             ->whereNotNull('external_id')
             ->where('external_id', '!=', '')
             ->pluck('external_id')
             ->map(fn ($id): string => (string) $id)
-            ->unique()
-            ->values()
             ->all();
 
-        if ($paymentIds === []) {
-            $found = $this->mercadoPago->searchPaymentIdsByExternalReference($order->order_number);
-
-            if ($found === null) {
-                return self::MESSAGE_UNREACHABLE;
-            }
-
-            $paymentIds = $found;
+        // Sem nenhuma cobrança gravada, o checkout pode estar em andamento (a linha só é gravada depois da
+        // resposta do Mercado Pago) ou a cobrança de um timeout pode ainda não aparecer na busca
+        if ($recorded === [] && $order->created_at !== null && $order->created_at->gt(now()->subMinutes(self::RECENT_ORDER_MINUTES))) {
+            return self::MESSAGE_TOO_RECENT;
         }
 
+        // Sempre busca também pelo número do pedido: pega uma cobrança que nunca chegou a ser gravada
+        $found = $this->mercadoPago->searchPaymentIdsByExternalReference($order->order_number);
+
+        if ($found === null) {
+            return self::MESSAGE_UNREACHABLE;
+        }
+
+        $paymentIds = array_values(array_unique([...$recorded, ...$found]));
+
+        // 1ª passada: consulta tudo antes de cancelar qualquer coisa (aprovado em um = nada é mexido)
+        $toCancel = [];
         foreach ($paymentIds as $paymentId) {
             $payment = $this->mercadoPago->getPayment($paymentId);
 
@@ -84,14 +95,23 @@ class PanelOrderPaymentCanceller
                 return self::unexpectedStatusMessage($status);
             }
 
+            $toCancel[] = $paymentId;
+        }
+
+        // 2ª passada: cancela os pendentes
+        $cancelled = 0;
+        foreach ($toCancel as $paymentId) {
             $after = $this->mercadoPago->cancelPayment($paymentId);
 
             if ($after !== 'cancelled') {
                 $this->warn('cancelamento_recusado', $order, $paymentId, $after ?? 'erro');
 
-                return self::MESSAGE_CANCEL_FAILED;
+                return $cancelled === 0
+                    ? self::MESSAGE_CANCEL_FAILED
+                    : self::MESSAGE_CANCEL_FAILED." Atenção: {$cancelled} pagamento(s) pendente(s) deste pedido já foram cancelados no Mercado Pago.";
             }
 
+            $cancelled++;
             Log::info('Pagamento pendente cancelado no Mercado Pago antes do cancelamento pelo painel.', [
                 'order_number' => $order->order_number,
                 'payment_id' => $paymentId,
