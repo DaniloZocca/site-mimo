@@ -9,8 +9,11 @@ use App\Http\Controllers\Api\Conta\EmailVerificationController;
 use App\Http\Controllers\Api\Conta\PasswordResetController;
 use App\Http\Controllers\Api\MercadoPagoWebhookController;
 use App\Http\Controllers\Api\OrderTrackingController;
+use App\Http\Controllers\Api\Pos\PosPairController;
+use App\Http\Controllers\Api\Pos\PosSyncController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ShippingController;
+use App\Http\Middleware\AuthenticatePosDevice;
 use App\Models\Category;
 use App\Models\Color;
 use App\Models\Size;
@@ -103,5 +106,19 @@ Route::prefix('conta')->middleware(['web'])->group(function (): void {
         Route::post('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
             ->middleware('throttle:conta-verify')
             ->name('conta.verification.verify');
+    });
+});
+
+// =========================================================================
+// 7. Mimoo PDV (M-105): sync do app de vendas em feiras (repositório app-mimoo-vendas-fisicas)
+// =========================================================================
+// Sem sessão nem CSRF: o celular se identifica pelo token do aparelho (Authorization: Bearer), ganho no
+// pareamento pelo QR. Contrato em docs/api/pos-sync.yaml do app. Corpo até 128 KB (M-81, 413 payload_too_large).
+Route::prefix('pos')->group(function (): void {
+    Route::post('/devices/pair', PosPairController::class)->middleware('throttle:pos-pair');
+
+    Route::middleware([AuthenticatePosDevice::class, 'throttle:pos-sync'])->group(function (): void {
+        Route::post('/sync/push', [PosSyncController::class, 'push']);
+        Route::get('/sync/pull', [PosSyncController::class, 'pull']);
     });
 });
