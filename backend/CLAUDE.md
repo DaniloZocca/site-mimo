@@ -1,6 +1,7 @@
 # Backend Laravel — convenções
 
 - `declare(strict_types=1);` em todo arquivo PHP novo.
+- Exceção (M-103, decisão do Zocca): as tabelas `pos_*` do Mimoo PDV (app de vendas em feiras) usam id **ULID** de 26 caracteres gerado no celular e models em `app/Models/Pos` (base `PosModel`, datas UTC com milissegundos pelo cast `UtcDateTime`, sem timestamps automáticos). As tabelas de evento (venda, item, pagamento, confirmação, estorno, caixa, movimentação de estoque, operação processada) usam `Concerns\AppendOnly`: nunca UPDATE/DELETE, nem em massa; não escreva nelas por `DB::table` ou `toBase()`.
 - Models com `HasVersion4Uuids` (UUID ordenado v4, `Str::orderedUuid()`, igual aos IDs já gravados); não use `HasUuids`, que desde o Laravel 12 gera UUID v7. PKs e FKs `uuid`. Colunas monetárias `*_cents` inteiras.
 - DTOs readonly em `app/DTOs` (ver `CheckoutOrderDTO`). Controllers finos: validação em FormRequest (`app/Http/Requests`), lógica em `app/Services`, saída em `app/Http/Resources`.
 - Enums em `app/Enums` implementam `HasLabel/HasColor/HasIcon` do Filament; labels em pt-BR.

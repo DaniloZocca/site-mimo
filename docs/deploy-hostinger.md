@@ -593,6 +593,11 @@ Sem ele, não publique a loja no item 2.
    em `storage/app/public` é trocado pelo versionado no próprio deploy (o Git substitui o arquivo ignorado).
 5. **Só no deploy que trouxer a M-86:** depois que o Web App publicar a loja, faça a conferência de
    "Cabeçalhos da loja (M-86)" logo abaixo.
+6. **Só no deploy que trouxer a M-103 (tabelas `pos_*` do Mimoo PDV):** **antes** do passo 1, faça um backup do
+   banco pelo hPanel (site `api.mimoolab.com.br` → **Arquivos** → **Backups**, como em "Backup" abaixo) e confira
+   na aba **Restaurar e baixar** que o banco `u294647749_mimoolab` aparece com a data de hoje. As 4 migrations só
+   criam tabelas `pos_*` novas e vazias, sem mexer em nenhuma tabela da loja; se precisar voltar, o
+   `$PHP artisan migrate:rollback --step=4` é seguro enquanto nenhum celular tiver sincronizado (apaga só as `pos_*`).
 
 ### Cabeçalhos da loja (M-86)
 
