@@ -77,7 +77,12 @@ class PosTablesTest extends CharacterizationTestCase
         $before = $this->nonPosTables();
         $this->assertNotEmpty($before);
 
-        Artisan::call('migrate:rollback', ['--step' => count(self::POS_MIGRATIONS), '--force' => true]);
+        // M-105: as migrations do PDV que vieram depois (sync) também saem; conta-se da primeira do M-103 em diante
+        $pdvMigrations = array_filter(
+            array_map('basename', (array) glob(database_path('migrations/*.php'))),
+            fn (string $file): bool => strcmp($file, self::POS_MIGRATIONS[0]) >= 0,
+        );
+        Artisan::call('migrate:rollback', ['--step' => count($pdvMigrations), '--force' => true]);
 
         foreach (self::POS_TABLES as $table) {
             $this->assertFalse(Schema::hasTable($table), "{$table} continuou depois do rollback");

@@ -25,6 +25,9 @@ class PosDevice extends PosModel
         'deleted_at',
     ];
 
+    /** M-105: só o hash do token do aparelho fica no banco, e nem ele sai em JSON. */
+    protected $hidden = ['token_hash'];
+
     /**
      * @return array<string, string>
      */

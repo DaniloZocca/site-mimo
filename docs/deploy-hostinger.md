@@ -598,6 +598,10 @@ Sem ele, não publique a loja no item 2.
    na aba **Restaurar e baixar** que o banco `u294647749_mimoolab` aparece com a data de hoje. As 4 migrations só
    criam tabelas `pos_*` novas e vazias, sem mexer em nenhuma tabela da loja; se precisar voltar, o
    `$PHP artisan migrate:rollback --step=4` é seguro enquanto nenhum celular tiver sincronizado (apaga só as `pos_*`).
+   **Se o mesmo deploy trouxer a M-105 (sync do PDV):** são 5 migrations e o rollback seguro passa a ser
+   `--step=5`. Depois do `Deploy ok`, gere o convite de cada celular com `$PHP artisan mimoo:pdv-convite` (o código
+   vale 15 min e é de uso único; não cole o código em chat nem em ticket). Celular perdido:
+   `$PHP artisan mimoo:pdv-revogar A` (a letra do aparelho).
 
 ### Cabeçalhos da loja (M-86)
 

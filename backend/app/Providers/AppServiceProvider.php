@@ -111,5 +111,12 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         RateLimiter::for('conta', fn (HttpRequest $request): Limit => Limit::perMinute(60)->by('conta:'.$request->ip()));
+
+        // M-105 (Mimoo PDV): pareamento por IP (o código do QR tem 128 bits; o limite só barra varredura) e
+        // sync por aparelho (o middleware pos.device já identificou o aparelho antes do limite).
+        RateLimiter::for('pos-pair', fn (HttpRequest $request): Limit => Limit::perMinute(5)->by('pos-pair:'.$request->ip()));
+        RateLimiter::for('pos-sync', fn (HttpRequest $request): Limit => Limit::perMinute(60)->by(
+            'pos-sync:'.($request->attributes->get('pos_device')?->getKey() ?? $request->ip())
+        ));
     }
 }
