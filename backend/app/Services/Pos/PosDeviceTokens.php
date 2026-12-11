@@ -59,7 +59,8 @@ final class PosDeviceTokens
                 return null;
             }
 
-            $letterTaken = PosDevice::query()
+            // M-106: a letra do painel fica reservada mesmo antes de a linha dele existir
+            $letterTaken = $device['letter'] === PosPanel::PANEL_LETTER || PosDevice::query()
                 ->where('letter', $device['letter'])
                 ->whereKeyNot($device['id'])
                 ->whereNull('revoked_at')

@@ -8,7 +8,7 @@ use App\Services\Pos\PosDeviceTokens;
 use Illuminate\Console\Command;
 
 /**
- * M-105 (Mimoo PDV): gera o convite de pareamento de um celular até o painel do passo 2.4 mostrar o QR.
+ * M-105 (Mimoo PDV): gera o convite de pareamento de um celular (o painel tem o mesmo em Aparelhos → Gerar convite, M-106).
  * O texto do QR é um JSON com o endereço da API e o código (uso único, 15 min). O código não vai para log.
  */
 class PosPairingCodeCommand extends Command

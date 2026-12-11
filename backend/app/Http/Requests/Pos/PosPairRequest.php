@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Pos;
 
+use App\Services\Pos\PosPanel;
 use App\Services\Pos\PosSyncSchema;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -29,7 +30,8 @@ class PosPairRequest extends FormRequest
         return [
             'code' => ['required', 'string', 'max:64'],
             'device' => ['required', 'array'],
-            'device.id' => ['required', PosSyncSchema::ULID],
+            // M-106: o id fixo do painel não pareia
+            'device.id' => ['required', PosSyncSchema::ULID, Rule::notIn([PosPanel::PANEL_DEVICE_ID])],
             'device.name' => ['required', 'string', 'max:100'],
             'device.letter' => ['required', 'string', 'regex:/^[A-Z]$/'],
             'device.role' => ['required', Rule::in(['owner', 'helper'])],
