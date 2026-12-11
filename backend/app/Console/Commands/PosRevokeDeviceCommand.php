@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\Pos\PosDevice;
+use App\Services\Pos\PosPanel;
 use App\Services\Pos\PosSyncTime;
 use Illuminate\Console\Command;
 
@@ -24,6 +25,7 @@ class PosRevokeDeviceCommand extends Command
         $key = (string) $this->argument('aparelho');
         $devices = PosDevice::query()
             ->whereNull('revoked_at')
+            ->whereKeyNot(PosPanel::PANEL_DEVICE_ID) // M-106: o painel não é aparelho bloqueável
             ->where(fn ($q) => $q->whereKey($key)->orWhere('letter', strtoupper($key)))
             ->get();
 

@@ -76,4 +76,22 @@ class PosVariant extends PosModel
     {
         return $this->hasMany(PosPrice::class, 'variant_id');
     }
+
+    /**
+     * M-106: componentes da variação (painel).
+     *
+     * @return HasMany<PosVariantComponent, $this>
+     */
+    public function components(): HasMany
+    {
+        return $this->hasMany(PosVariantComponent::class, 'variant_id');
+    }
+
+    /**
+     * @return BelongsTo<PosComponent, $this>
+     */
+    public function packaging(): BelongsTo
+    {
+        return $this->belongsTo(PosComponent::class, 'packaging_id');
+    }
 }
