@@ -125,6 +125,20 @@ final class FakeMercadoPagoHttpClient implements MPHttpClient
     }
 
     /**
+     * Corpo da busca /v1/payments/search (ex.: por external_reference) com os ids dados.
+     *
+     * @param  list<int>  $ids
+     * @return array<string, mixed>
+     */
+    public static function searchResult(array $ids = []): array
+    {
+        return [
+            'paging' => ['total' => count($ids), 'limit' => 50, 'offset' => 0],
+            'results' => array_map(fn (int $id): array => ['id' => $id], $ids),
+        ];
+    }
+
+    /**
      * Corpo mínimo de um pagamento no formato da API /v1/payments.
      *
      * @return array<string, mixed>

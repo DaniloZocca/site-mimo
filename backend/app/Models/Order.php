@@ -61,6 +61,24 @@ class Order extends Model
         return $this->hasMany(ProductionLog::class)->orderBy('created_at', 'desc');
     }
 
+    /** Status de pedido pago: o pagamento aprovado libera `pending_payment → in_queue` e daí só anda para frente. */
+    public const PAID_STATUSES = [
+        OrderStatus::IN_QUEUE,
+        OrderStatus::PRINTING,
+        OrderStatus::FINISHING_AND_PACKAGING,
+        OrderStatus::SHIPPED,
+        OrderStatus::DELIVERED,
+    ];
+
+    /**
+     * M-106: pedidos pagos (critério único para relatórios, só leitura). Ficam fora `pending_payment` (inclusive
+     * "Pagamento em revisão", que é pendente ou cancelado) e `cancelled` (onde termina o pedido estornado).
+     */
+    public function scopePaid(Builder $query): Builder
+    {
+        return $query->whereIn('status', array_map(fn (OrderStatus $s): string => $s->value, self::PAID_STATUSES));
+    }
+
     /**
      * Pedidos com pagamento aguardando revisão humana: ainda pendentes ou cancelados e com registro
      * interno de divergência ou de pagamento após cancelamento. Pedido já liberado não entra.

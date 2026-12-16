@@ -1,0 +1,197 @@
+{
+    "changes": {
+        "devices": {
+            "upserted": [
+                {
+                    "id": "01JEPA1NE1000000000000000Z",
+                    "device_id": "01JEPA1NE1000000000000000Z",
+                    "name": "Painel",
+                    "letter": "Z",
+                    "role": "owner",
+                    "last_sale_seq": 0,
+                    "created_at": "2026-09-23T14:59:59.999Z",
+                    "updated_at": "2026-09-23T14:59:59.999Z",
+                    "deleted_at": null,
+                    "server_updated_at": "2026-09-23T14:59:59.999Z"
+                },
+                {
+                    "id": "01JEPDV0DV0000000000000001",
+                    "device_id": "01JEPDV0DV0000000000000001",
+                    "name": "Celular A",
+                    "letter": "A",
+                    "role": "owner",
+                    "last_sale_seq": 0,
+                    "created_at": "2026-09-01T10:00:00.000Z",
+                    "updated_at": "2026-09-01T10:00:00.000Z",
+                    "deleted_at": null,
+                    "server_updated_at": "2026-09-23T15:00:00.000Z"
+                }
+            ],
+            "deleted": []
+        },
+        "materials": {
+            "upserted": [
+                {
+                    "id": "01JEPA1NE1PRDTEST000000002",
+                    "device_id": "01JEPA1NE1000000000000000Z",
+                    "name": "PLA Matte",
+                    "created_at": "2026-09-23T15:00:00.000Z",
+                    "updated_at": "2026-09-23T15:00:00.000Z",
+                    "deleted_at": null,
+                    "server_updated_at": "2026-09-23T15:00:00.000Z"
+                }
+            ],
+            "deleted": []
+        },
+        "filaments": {
+            "upserted": [
+                {
+                    "id": "01JEPA1NE1PRDTEST000000003",
+                    "device_id": "01JEPA1NE1000000000000000Z",
+                    "material_id": "01JEPA1NE1PRDTEST000000002",
+                    "brand": "VOOLT",
+                    "color": "Lilás",
+                    "price_per_kg_cents": 11990,
+                    "active": true,
+                    "created_at": "2026-09-23T15:00:00.000Z",
+                    "updated_at": "2026-09-23T15:00:00.000Z",
+                    "deleted_at": null,
+                    "server_updated_at": "2026-09-23T15:00:00.000Z"
+                }
+            ],
+            "deleted": []
+        },
+        "components": {
+            "upserted": [
+                {
+                    "id": "01JEPA1NE1PRDTEST000000004",
+                    "device_id": "01JEPA1NE1000000000000000Z",
+                    "name": "Saquinho",
+                    "kind": "packaging",
+                    "unit_cost_micro": 397700,
+                    "created_at": "2026-09-23T15:00:00.000Z",
+                    "updated_at": "2026-09-23T15:00:00.000Z",
+                    "deleted_at": null,
+                    "server_updated_at": "2026-09-23T15:00:00.000Z"
+                },
+                {
+                    "id": "01JEPA1NE1PRDTEST000000005",
+                    "device_id": "01JEPA1NE1000000000000000Z",
+                    "name": "Argola",
+                    "kind": "part",
+                    "unit_cost_micro": 150000,
+                    "created_at": "2026-09-23T15:00:00.000Z",
+                    "updated_at": "2026-09-23T15:00:00.000Z",
+                    "deleted_at": null,
+                    "server_updated_at": "2026-09-23T15:00:00.000Z"
+                }
+            ],
+            "deleted": []
+        },
+        "products": {
+            "upserted": [
+                {
+                    "id": "01JEPA1NE1PRDTEST000000006",
+                    "device_id": "01JEPA1NE1000000000000000Z",
+                    "code": "GT001",
+                    "name": "Gatinho Lilás",
+                    "short_name": "Gatinho",
+                    "category": "Chaveiros",
+                    "tags": [
+                        "gato"
+                    ],
+                    "photo_path": null,
+                    "status": "active",
+                    "sort_order": 0,
+                    "note": null,
+                    "created_at": "2026-09-23T15:00:00.000Z",
+                    "updated_at": "2026-09-23T15:00:00.000Z",
+                    "deleted_at": null,
+                    "server_updated_at": "2026-09-23T15:00:00.000Z"
+                }
+            ],
+            "deleted": []
+        },
+        "variants": {
+            "upserted": [
+                {
+                    "id": "01JEPA1NE1PRDTEST000000007",
+                    "device_id": "01JEPA1NE1000000000000000Z",
+                    "product_id": "01JEPA1NE1PRDTEST000000006",
+                    "sku": "GT001-LILAS",
+                    "size": null,
+                    "color_label": "Lilás",
+                    "swatch": [
+                        "#C4B5FD"
+                    ],
+                    "filament_id": "01JEPA1NE1PRDTEST000000003",
+                    "weight_mg": 6870,
+                    "print_seconds": 4896,
+                    "assembly_minutes": 2,
+                    "packaging_id": "01JEPA1NE1PRDTEST000000004",
+                    "barcode": null,
+                    "active": true,
+                    "created_at": "2026-09-23T15:00:00.000Z",
+                    "updated_at": "2026-09-23T15:00:00.000Z",
+                    "deleted_at": null,
+                    "server_updated_at": "2026-09-23T15:00:00.000Z"
+                }
+            ],
+            "deleted": []
+        },
+        "variant_components": {
+            "upserted": [
+                {
+                    "id": "01JEPA1NE1PRDTEST000000008",
+                    "device_id": "01JEPA1NE1000000000000000Z",
+                    "variant_id": "01JEPA1NE1PRDTEST000000007",
+                    "component_id": "01JEPA1NE1PRDTEST000000005",
+                    "qty": 1,
+                    "created_at": "2026-09-23T15:00:00.000Z",
+                    "updated_at": "2026-09-23T15:00:00.000Z",
+                    "deleted_at": null,
+                    "server_updated_at": "2026-09-23T15:00:00.000Z"
+                }
+            ],
+            "deleted": []
+        },
+        "cost_settings": {
+            "upserted": [
+                {
+                    "id": "01JEPA1NE1PRDTEST000000010",
+                    "device_id": "01JEPA1NE1000000000000000Z",
+                    "kwh_price_micro": 900000,
+                    "printer_kwh_per_hour_milli": 120,
+                    "labor_per_hour_cents": 2000,
+                    "default_margin_bp": 15000,
+                    "valid_from": "2026-09-23T15:00:00.000Z",
+                    "created_at": "2026-09-23T15:00:00.000Z",
+                    "updated_at": "2026-09-23T15:00:00.000Z",
+                    "deleted_at": null,
+                    "server_updated_at": "2026-09-23T15:00:00.000Z"
+                }
+            ],
+            "deleted": []
+        },
+        "price_list": {
+            "upserted": [
+                {
+                    "id": "01JEPA1NE1PRDTEST000000009",
+                    "device_id": "01JEPA1NE1000000000000000Z",
+                    "variant_id": "01JEPA1NE1PRDTEST000000007",
+                    "sale_price_cents": 1990,
+                    "valid_from": "2026-09-23T15:00:00.000Z",
+                    "valid_to": null,
+                    "created_at": "2026-09-23T15:00:00.000Z",
+                    "updated_at": "2026-09-23T15:00:00.000Z",
+                    "deleted_at": null,
+                    "server_updated_at": "2026-09-23T15:00:00.000Z"
+                }
+            ],
+            "deleted": []
+        }
+    },
+    "checkpoint": "eyJ0IjoiMjAyNi0wOS0yMyAxNTowMDowMC4wMDAiLCJ0YiI6InBvc19kZXZpY2VzIiwiaWQiOiIwMUpFUERWMERWMDAwMDAwMDAwMDAwMDAwMSJ9",
+    "has_more": false,
+    "server_time": "2026-09-23T15:00:03.000Z"
+}

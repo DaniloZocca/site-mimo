@@ -33,6 +33,10 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request): ?string => $request->is('api/conta/*') ? null : route('login')
         );
 
+        // M-105: o sync do Mimoo PDV grava o registro do celular como veio (texto sem trim, "" continua "").
+        $middleware->trimStrings(except: [fn (Request $request): bool => $request->is('api/pos/*')]);
+        $middleware->convertEmptyStringsToNull(except: [fn (Request $request): bool => $request->is('api/pos/*')]);
+
         // Isenção explícita de CSRF para o Webhook do Mercado Pago
         $middleware->preventRequestForgery(except: [
             'api/webhooks/mercadopago',
@@ -41,7 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // Conta de cliente (M-26): erro sempre em JSON (sem redirecionar para uma tela de login que não existe).
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request, Throwable $e): bool => $request->is('api/conta/*') || $request->expectsJson()
+            fn (Request $request, Throwable $e): bool => $request->is('api/conta/*', 'api/pos/*') || $request->expectsJson()
         );
 
         // M-47: erro não tratado (rota, fila, painel, console) vai para o log só com o contexto seguro do
